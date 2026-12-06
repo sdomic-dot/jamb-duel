@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
@@ -85,6 +86,9 @@ class MainActivity : ComponentActivity() {
 fun JambDuelScreen() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("jamb_duel_prefs", Context.MODE_PRIVATE) }
+
+    val p1Color = Color(0xFFF472B6) // Maja - roza
+    val p2Color = Color(0xFF38BDF8) // Saša - plava
 
     var p1Name by remember { mutableStateOf(prefs.getString("p1_name", "Maja") ?: "Maja") }
     var p2Name by remember { mutableStateOf(prefs.getString("p2_name", "Saša") ?: "Saša") }
@@ -178,13 +182,23 @@ fun JambDuelScreen() {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         StatsPeriod.entries.forEach { period ->
                             FilterChip(
                                 selected = selectedPeriod == period,
                                 onClick = { selectedPeriod = period },
-                                label = { Text(period.label, fontSize = 12.sp) },
+                                label = {
+                                    Text(
+                                        text = period.label,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Visible,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -196,19 +210,19 @@ fun JambDuelScreen() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(p1Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF4ADE80))
+                            Text(p1Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p1Color)
                             Text("$p1Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
                             Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("PARTIJA: ${filteredMatches.size}", fontSize = 11.sp, color = Color.LightGray)
-                            Text("VS", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF38BDF8))
+                            Text("VS", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF4ADE80))
                             if (draws > 0) {
                                 Text("Neriješeno: $draws", fontSize = 11.sp, color = Color.Gray)
                             }
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(p2Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFFF472B6))
+                            Text(p2Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p2Color)
                             Text("$p2Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
                             Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
                         }
@@ -243,15 +257,32 @@ fun JambDuelScreen() {
                             .fillMaxWidth()
                             .clickable { showDatePicker = true }
                             .background(Color(0xFF0F172A), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Default.DateRange, contentDescription = "Datum", tint = Color(0xFF38BDF8))
-                            Text("Datum partije: ${selectedDate.format(displayFormatter)}", fontWeight = FontWeight.Medium)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.DateRange, contentDescription = "Datum", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                            Text(
+                                text = "Datum: ${selectedDate.format(displayFormatter)}",
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
-                        Text("Promijeni", fontSize = 12.sp, color = Color(0xFF38BDF8))
+                        Text(
+                            text = "Promijeni",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF38BDF8),
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
 
                     Row(
@@ -262,7 +293,7 @@ fun JambDuelScreen() {
                         OutlinedTextField(
                             value = p1Input,
                             onValueChange = { if (it.length <= 5) p1Input = it.filter { c -> c.isDigit() } },
-                            label = { Text(p1Name, maxLines = 1) },
+                            label = { Text(p1Name, maxLines = 1, color = p1Color) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -270,7 +301,7 @@ fun JambDuelScreen() {
                         OutlinedTextField(
                             value = p2Input,
                             onValueChange = { if (it.length <= 5) p2Input = it.filter { c -> c.isDigit() } },
-                            label = { Text(p2Name, maxLines = 1) },
+                            label = { Text(p2Name, maxLines = 1, color = p2Color) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
@@ -310,8 +341,8 @@ fun JambDuelScreen() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Datum", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(p1Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = Color(0xFF4ADE80))
-                Text(p2Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = Color(0xFFF472B6))
+                Text(p1Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p1Color)
+                Text(p2Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p2Color)
                 Text("Razlika", modifier = Modifier.weight(0.9f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.End)
                 Spacer(modifier = Modifier.width(32.dp))
             }
@@ -340,7 +371,7 @@ fun JambDuelScreen() {
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center,
                             fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
-                            color = if (p1Won) Color(0xFF4ADE80) else Color.White,
+                            color = if (p1Won) p1Color else Color.White,
                             fontSize = 15.sp
                         )
                         Text(
@@ -348,7 +379,7 @@ fun JambDuelScreen() {
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center,
                             fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
-                            color = if (p2Won) Color(0xFFF472B6) else Color.White,
+                            color = if (p2Won) p2Color else Color.White,
                             fontSize = 15.sp
                         )
                         Text(
@@ -357,8 +388,8 @@ fun JambDuelScreen() {
                             textAlign = TextAlign.End,
                             fontSize = 13.sp,
                             color = when {
-                                p1Won -> Color(0xFF4ADE80)
-                                p2Won -> Color(0xFFF472B6)
+                                p1Won -> p1Color
+                                p2Won -> p2Color
                                 else -> Color.Gray
                             }
                         )
