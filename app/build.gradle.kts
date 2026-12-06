@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "hr.jamb.duel"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "hr.jamb.duel"
