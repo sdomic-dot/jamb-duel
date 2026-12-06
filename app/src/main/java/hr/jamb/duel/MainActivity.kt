@@ -3,28 +3,46 @@ package hr.jamb.duel
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,8 +50,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -54,6 +75,12 @@ enum class StatsPeriod(val label: String) {
     MONTH("Mjesec"),
     YEAR("Godina"),
     ALL("Ukupno")
+}
+
+enum class ChartRange(val count: Int, val label: String) {
+    LAST_10(10, "Zadnjih 10"),
+    LAST_50(50, "Zadnjih 50"),
+    LAST_100(100, "Zadnjih 100")
 }
 
 class MainActivity : ComponentActivity() {
@@ -94,6 +121,9 @@ fun JambDuelScreen() {
     var p2Name by remember { mutableStateOf(prefs.getString("p2_name", "Saša") ?: "Saša") }
     var matches by remember { mutableStateOf(loadMatches(prefs.getString("matches_json", "[]") ?: "[]")) }
 
+    var showChartScreen by remember { mutableStateOf(false) }
+    var selectedChartRange by remember { mutableStateOf(ChartRange.LAST_10) }
+
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var p1Input by remember { mutableStateOf("") }
@@ -105,6 +135,21 @@ fun JambDuelScreen() {
 
     val displayFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy.") }
     val shortFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yy.") }
+
+    if (showChartScreen) {
+        BackHandler { showChartScreen = false }
+        TrendChartScreen(
+            matches = matches,
+            p1Name = p1Name,
+            p2Name = p2Name,
+            p1Color = p1Color,
+            p2Color = p2Color,
+            selectedRange = selectedChartRange,
+            onSelectRange = { selectedChartRange = it },
+            onBack = { showChartScreen = false }
+        )
+        return
+    }
 
     fun persistMatches(updated: List<JambMatch>) {
         val sorted = updated.sortedByDescending { it.dateIso }
@@ -145,6 +190,13 @@ fun JambDuelScreen() {
                     titleContentColor = Color.White
                 ),
                 actions = {
+                    IconButton(onClick = { showChartScreen = true }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ShowChart,
+                            contentDescription = "Grafikon trenda",
+                            tint = Color(0xFFFBBF24)
+                        )
+                    }
                     IconButton(onClick = {
                         val sb = StringBuilder()
                         sb.appendLine("Datum\t$p1Name\t$p2Name\tRazlika")
@@ -473,6 +525,442 @@ fun JambDuelScreen() {
                 TextButton(onClick = { matchToDelete = null }) { Text("Odustani") }
             }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TrendChartScreen(
+    matches: List<JambMatch>,
+    p1Name: String,
+    p2Name: String,
+    p1Color: Color,
+    p2Color: Color,
+    selectedRange: ChartRange,
+    onSelectRange: (ChartRange) -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val chartMatches = remember(matches, selectedRange) {
+        matches.take(selectedRange.count).reversed()
+    }
+    val shortFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.") }
+
+    val p1Wins = chartMatches.count { it.p1Score > it.p2Score }
+    val p2Wins = chartMatches.count { it.p2Score > it.p1Score }
+    val p1Avg = if (chartMatches.isNotEmpty()) chartMatches.sumOf { it.p1Score } / chartMatches.size else 0
+    val p2Avg = if (chartMatches.isNotEmpty()) chartMatches.sumOf { it.p2Score } / chartMatches.size else 0
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Grafikon trenda", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Natrag", tint = Color.White)
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            if (chartMatches.size < 2) {
+                                Toast.makeText(context, "Potrebne su barem 2 partije za izvoz grafikona", Toast.LENGTH_SHORT).show()
+                            } else {
+                                exportAndShareChart(
+                                    context = context,
+                                    chartMatches = chartMatches,
+                                    p1Name = p1Name,
+                                    p2Name = p2Name,
+                                    p1ColorInt = p1Color.toArgb(),
+                                    p2ColorInt = p2Color.toArgb(),
+                                    rangeLabel = selectedRange.label
+                                )
+                            }
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = "Izvezi grafikon kao sliku",
+                            tint = Color(0xFF4ADE80)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFF1E293B),
+                    titleContentColor = Color.White
+                )
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // IZBORNIK ZADNJIH 10 / 50 / 100
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ChartRange.entries.forEach { range ->
+                    FilterChip(
+                        selected = selectedRange == range,
+                        onClick = { onSelectRange(range) },
+                        label = {
+                            Text(
+                                text = range.label,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // LEGENDA I SAŽETAK ODABRANOG RASPONA
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(modifier = Modifier.size(10.dp).background(p1Color, CircleShape))
+                            Text(p1Name, fontWeight = FontWeight.Bold, color = p1Color, fontSize = 15.sp)
+                        }
+                        Text("Pobjede: $p1Wins", fontSize = 12.sp, color = Color.LightGray)
+                        Text("Prosjek: $p1Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Prikazano", fontSize = 11.sp, color = Color.Gray)
+                        Text("${chartMatches.size}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF4ADE80))
+                        Text("partija", fontSize = 11.sp, color = Color.Gray)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(modifier = Modifier.size(10.dp).background(p2Color, CircleShape))
+                            Text(p2Name, fontWeight = FontWeight.Bold, color = p2Color, fontSize = 15.sp)
+                        }
+                        Text("Pobjede: $p2Wins", fontSize = 12.sp, color = Color.LightGray)
+                        Text("Prosjek: $p2Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            // PODRUČJE GRAFIKONA
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                if (chartMatches.size < 2) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Unesi barem 2 partije za prikaz linijskog grafikona.",
+                            color = Color.LightGray,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(24.dp)
+                        )
+                    }
+                } else {
+                    val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
+                    val rawMin = allScores.minOrNull() ?: 0
+                    val rawMax = allScores.maxOrNull() ?: 1000
+                    val minVal = ((rawMin - 50).coerceAtLeast(0) / 50) * 50
+                    val maxVal = (((rawMax + 50) / 50) + 1) * 50
+                    val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
+                    val midVal = minVal + rangeSpan / 2
+
+                    val firstDate = runCatching { LocalDate.parse(chartMatches.first().dateIso).format(shortFormatter) }.getOrDefault("")
+                    val lastDate = runCatching { LocalDate.parse(chartMatches.last().dateIso).format(shortFormatter) }.getOrDefault("")
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(modifier = Modifier.weight(1f)) {
+                            // Y-OS OZNAKE BODOVA
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(end = 8.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                Text("$maxVal", fontSize = 11.sp, color = Color.Gray)
+                                Text("$midVal", fontSize = 11.sp, color = Color.Gray)
+                                Text("$minVal", fontSize = 11.sp, color = Color.Gray)
+                            }
+
+                            // LINIJSKI GRAFIKON
+                            Canvas(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            ) {
+                                val w = size.width
+                                val h = size.height
+                                val gridColor = Color(0xFF334155)
+                                val dashEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+
+                                listOf(0f, 0.5f, 1f).forEach { ratio ->
+                                    val y = h * ratio
+                                    drawLine(
+                                        color = gridColor,
+                                        start = Offset(0f, y),
+                                        end = Offset(w, y),
+                                        strokeWidth = 1.dp.toPx(),
+                                        pathEffect = dashEffect
+                                    )
+                                }
+
+                                val stepX = w / (chartMatches.size - 1).coerceAtLeast(1)
+                                val p1Path = Path()
+                                val p2Path = Path()
+                                val showDots = chartMatches.size <= 25
+                                val strokeWidthPx = if (chartMatches.size <= 25) 3.dp.toPx() else 2.dp.toPx()
+
+                                chartMatches.forEachIndexed { index, m ->
+                                    val x = index * stepX
+                                    val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
+                                    val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
+
+                                    if (index == 0) {
+                                        p1Path.moveTo(x, y1)
+                                        p2Path.moveTo(x, y2)
+                                    } else {
+                                        p1Path.lineTo(x, y1)
+                                        p2Path.lineTo(x, y2)
+                                    }
+                                }
+
+                                drawPath(
+                                    path = p1Path,
+                                    color = p1Color,
+                                    style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                                drawPath(
+                                    path = p2Path,
+                                    color = p2Color,
+                                    style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+
+                                if (showDots) {
+                                    chartMatches.forEachIndexed { index, m ->
+                                        val x = index * stepX
+                                        val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
+                                        val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
+                                        drawCircle(color = p1Color, radius = 4.dp.toPx(), center = Offset(x, y1))
+                                        drawCircle(color = p2Color, radius = 4.dp.toPx(), center = Offset(x, y2))
+                                    }
+                                }
+                            }
+                        }
+
+                        // X-OS DATUMI POČETKA I KRAJA
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 36.dp, top = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(firstDate, fontSize = 11.sp, color = Color.Gray)
+                            Text("Kronološki slijed partija →", fontSize = 11.sp, color = Color.Gray)
+                            Text(lastDate, fontSize = 11.sp, color = Color.Gray)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun exportAndShareChart(
+    context: Context,
+    chartMatches: List<JambMatch>,
+    p1Name: String,
+    p2Name: String,
+    p1ColorInt: Int,
+    p2ColorInt: Int,
+    rangeLabel: String
+) {
+    runCatching {
+        val width = 1200
+        val height = 800
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+
+        // Pozadina
+        canvas.drawColor(android.graphics.Color.parseColor("#0F172A"))
+
+        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#1E293B")
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(40f, 40f, width - 40f, height - 40f, 28f, 28f, cardPaint)
+
+        // Naslov
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 42f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        canvas.drawText("Jamb Duel — $rangeLabel (${chartMatches.size} partija)", 80f, 110f, titlePaint)
+
+        // Sažetak rezultata i legenda
+        val p1Wins = chartMatches.count { it.p1Score > it.p2Score }
+        val p2Wins = chartMatches.count { it.p2Score > it.p1Score }
+        val p1Avg = chartMatches.sumOf { it.p1Score } / chartMatches.size
+        val p2Avg = chartMatches.sumOf { it.p2Score } / chartMatches.size
+
+        val p1LegendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = p1ColorInt
+            textSize = 30f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val p2LegendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = p2ColorInt
+            textSize = 30f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        canvas.drawCircle(95f, 160f, 12f, p1LegendPaint)
+        canvas.drawText("$p1Name: $p1Wins pobjeda (prosjek $p1Avg)", 120f, 170f, p1LegendPaint)
+
+        canvas.drawCircle(630f, 160f, 12f, p2LegendPaint)
+        canvas.drawText("$p2Name: $p2Wins pobjeda (prosjek $p2Avg)", 655f, 170f, p2LegendPaint)
+
+        // Područje grafikona
+        val chartLeft = 160f
+        val chartTop = 230f
+        val chartRight = width - 90f
+        val chartBottom = height - 120f
+        val chartW = chartRight - chartLeft
+        val chartH = chartBottom - chartTop
+
+        val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
+        val rawMin = allScores.minOrNull() ?: 0
+        val rawMax = allScores.maxOrNull() ?: 1000
+        val minVal = ((rawMin - 50).coerceAtLeast(0) / 50) * 50
+        val maxVal = (((rawMax + 50) / 50) + 1) * 50
+        val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
+        val midVal = minVal + rangeSpan / 2
+
+        val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#334155")
+            strokeWidth = 2f
+            style = Paint.Style.STROKE
+            pathEffect = DashPathEffect(floatArrayOf(14f, 14f), 0f)
+        }
+        val axisTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#94A3B8")
+            textSize = 24f
+            textAlign = Paint.Align.RIGHT
+        }
+
+        val yLevels = listOf(0f to maxVal, 0.5f to midVal, 1f to minVal)
+        yLevels.forEach { (ratio, labelVal) ->
+            val y = chartTop + chartH * ratio
+            canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
+            canvas.drawText("$labelVal", chartLeft - 18f, y + 8f, axisTextPaint)
+        }
+
+        val stepX = chartW / (chartMatches.size - 1).coerceAtLeast(1)
+        val p1LinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = p1ColorInt
+            strokeWidth = if (chartMatches.size <= 25) 6f else 4f
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val p2LinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = p2ColorInt
+            strokeWidth = if (chartMatches.size <= 25) 6f else 4f
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        val p1Path = android.graphics.Path()
+        val p2Path = android.graphics.Path()
+        chartMatches.forEachIndexed { idx, m ->
+            val x = chartLeft + idx * stepX
+            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
+            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
+            if (idx == 0) {
+                p1Path.moveTo(x, y1)
+                p2Path.moveTo(x, y2)
+            } else {
+                p1Path.lineTo(x, y1)
+                p2Path.lineTo(x, y2)
+            }
+        }
+        canvas.drawPath(p1Path, p1LinePaint)
+        canvas.drawPath(p2Path, p2LinePaint)
+
+        if (chartMatches.size <= 25) {
+            val dot1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1ColorInt; style = Paint.Style.FILL }
+            val dot2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2ColorInt; style = Paint.Style.FILL }
+            chartMatches.forEachIndexed { idx, m ->
+                val x = chartLeft + idx * stepX
+                val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
+                val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
+                canvas.drawCircle(x, y1, 8f, dot1Paint)
+                canvas.drawCircle(x, y2, 8f, dot2Paint)
+            }
+        }
+
+        // Datumi na X-osi
+        val shortFmt = DateTimeFormatter.ofPattern("dd.MM.yyyy.")
+        val firstDate = runCatching { LocalDate.parse(chartMatches.first().dateIso).format(shortFmt) }.getOrDefault("")
+        val lastDate = runCatching { LocalDate.parse(chartMatches.last().dateIso).format(shortFmt) }.getOrDefault("")
+
+        val xLeftPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#94A3B8")
+            textSize = 24f
+            textAlign = Paint.Align.LEFT
+        }
+        val xRightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#94A3B8")
+            textSize = 24f
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText(firstDate, chartLeft, chartBottom + 45f, xLeftPaint)
+        canvas.drawText(lastDate, chartRight, chartBottom + 45f, xRightPaint)
+
+        // Spremanje u cache/charts i dijeljenje putem FileProvidera
+        val exportDir = File(context.cacheDir, "charts").apply { mkdirs() }
+        val file = File(exportDir, "jamb_duel_grafikon.png")
+        FileOutputStream(file).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "Jamb Duel - $rangeLabel")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(shareIntent, "Izvezi grafikon"))
+    }.onFailure {
+        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
     }
 }
 
