@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "31405028941",
+    "project_id": "jamb-duel",
+    "storage_bucket": "jamb-duel.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:31405028941:android:d963ebba06cbbe5aa4ce04",
+        "android_client_info": {
+          "package_name": "hr.jamb.duel"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCjiYfetciCEhze-r14mC-uYT7lstssTY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
