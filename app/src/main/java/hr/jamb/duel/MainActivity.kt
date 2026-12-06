@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +62,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
@@ -69,6 +72,18 @@ import java.util.UUID
 data class JambMatch(
     val id: String = UUID.randomUUID().toString(),
     val dateIso: String,
+    val p1Score: Int,
+    val p2Score: Int
+)
+
+data class DeletionLogEntry(
+    val id: String,
+    val deletedBy: String,
+    val deletedAtTimestamp: Long,
+    val deletedAtFormatted: String,
+    val matchDateIso: String,
+    val p1Name: String,
+    val p2Name: String,
     val p1Score: Int,
     val p2Score: Int
 )
@@ -126,12 +141,17 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     var roomCode by remember {
         mutableStateOf(prefs.getString("room_code", "maja-sasa-jamb") ?: "maja-sasa-jamb")
     }
+    var deletePin by remember {
+        mutableStateOf(prefs.getString("delete_pin", "1234") ?: "1234")
+    }
     var p1Name by remember { mutableStateOf(prefs.getString("p1_name", "Maja") ?: "Maja") }
     var p2Name by remember { mutableStateOf(prefs.getString("p2_name", "Saša") ?: "Saša") }
     var matches by remember { mutableStateOf(loadMatches(prefs.getString("matches_json", "[]") ?: "[]")) }
+    var deletionLogs by remember { mutableStateOf<List<DeletionLogEntry>>(emptyList()) }
 
     var showChartScreen by remember { mutableStateOf(false) }
     var selectedChartRange by remember { mutableStateOf(ChartRange.LAST_10) }
+    var showLogsDialog by remember { mutableStateOf(false) }
 
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -145,9 +165,13 @@ fun JambDuelScreen(db: FirebaseFirestore) {
 
     val displayFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy.") }
     val shortFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yy.") }
+    val logTimestampFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy. HH:mm") }
 
     fun matchesCollection(code: String) =
         db.collection("rooms").document(code).collection("matches")
+
+    fun deletionLogsCollection(code: String) =
+        db.collection("rooms").document(code).collection("deletion_logs")
 
     fun roomDoc(code: String) =
         db.collection("rooms").document(code)
@@ -176,6 +200,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             if (snap != null && snap.exists()) {
                 val remoteP1 = snap.getString("p1Name")
                 val remoteP2 = snap.getString("p2Name")
+                val remotePin = snap.getString("deletePin")
                 if (!remoteP1.isNullOrBlank()) {
                     p1Name = remoteP1
                     prefs.edit().putString("p1_name", remoteP1).apply()
@@ -183,6 +208,10 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 if (!remoteP2.isNullOrBlank()) {
                     p2Name = remoteP2
                     prefs.edit().putString("p2_name", remoteP2).apply()
+                }
+                if (!remotePin.isNullOrBlank()) {
+                    deletePin = remotePin
+                    prefs.edit().putString("delete_pin", remotePin).apply()
                 }
             }
         }
@@ -204,9 +233,37 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             }
         }
 
+        val logsListener = deletionLogsCollection(roomCode).addSnapshotListener { snap, _ ->
+            if (snap != null) {
+                deletionLogs = snap.documents.mapNotNull { doc ->
+                    val id = doc.getString("id") ?: doc.id
+                    val deletedBy = doc.getString("deletedBy") ?: return@mapNotNull null
+                    val ts = doc.getLong("deletedAtTimestamp") ?: 0L
+                    val formatted = doc.getString("deletedAtFormatted") ?: ""
+                    val matchDateIso = doc.getString("matchDateIso") ?: ""
+                    val logP1Name = doc.getString("p1Name") ?: p1Name
+                    val logP2Name = doc.getString("p2Name") ?: p2Name
+                    val s1 = (doc.getLong("p1Score") ?: 0L).toInt()
+                    val s2 = (doc.getLong("p2Score") ?: 0L).toInt()
+                    DeletionLogEntry(
+                        id = id,
+                        deletedBy = deletedBy,
+                        deletedAtTimestamp = ts,
+                        deletedAtFormatted = formatted,
+                        matchDateIso = matchDateIso,
+                        p1Name = logP1Name,
+                        p2Name = logP2Name,
+                        p1Score = s1,
+                        p2Score = s2
+                    )
+                }.sortedByDescending { it.deletedAtTimestamp }
+            }
+        }
+
         onDispose {
             roomListener.remove()
             matchesListener.remove()
+            logsListener.remove()
         }
     }
 
@@ -242,12 +299,30 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         }
     }
 
-    fun deleteMatchFromCloud(matchId: String) {
-        val updated = matches.filterNot { it.id == matchId }
+    fun deleteMatchWithLog(target: JambMatch, deletedByWho: String) {
+        val updated = matches.filterNot { it.id == target.id }
         matches = updated
         prefs.edit().putString("matches_json", saveMatches(updated)).apply()
 
-        matchesCollection(roomCode).document(matchId).delete()
+        val nowMillis = System.currentTimeMillis()
+        val nowFormatted = LocalDateTime.now().format(logTimestampFormatter)
+        val logId = UUID.randomUUID().toString()
+
+        deletionLogsCollection(roomCode).document(logId).set(
+            mapOf(
+                "id" to logId,
+                "deletedBy" to deletedByWho,
+                "deletedAtTimestamp" to nowMillis,
+                "deletedAtFormatted" to nowFormatted,
+                "matchDateIso" to target.dateIso,
+                "p1Name" to p1Name,
+                "p2Name" to p2Name,
+                "p1Score" to target.p1Score,
+                "p2Score" to target.p2Score
+            )
+        )
+
+        matchesCollection(roomCode).document(target.id).delete()
     }
 
     val filteredMatches = remember(matches, selectedPeriod) {
@@ -283,10 +358,17 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     titleContentColor = Color.White
                 ),
                 actions = {
+                    IconButton(onClick = { showLogsDialog = true }) {
+                        Icon(
+                            Icons.Default.History,
+                            contentDescription = "Log obrisanih partija",
+                            tint = Color(0xFFF87171)
+                        )
+                    }
                     IconButton(onClick = { showRoomDialog = true }) {
                         Icon(
                             Icons.Default.CloudSync,
-                            contentDescription = "Sinkronizacija / Kod sobe",
+                            contentDescription = "Sinkronizacija i šifra",
                             tint = Color(0xFF4ADE80)
                         )
                     }
@@ -553,15 +635,76 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         }
     }
 
+    // DIJALOG ZA LOG OBRISANIH PARTIJA
+    if (showLogsDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogsDialog = false },
+            title = { Text("Zapisnik brisanja (${deletionLogs.size})") },
+            text = {
+                if (deletionLogs.isEmpty()) {
+                    Text(
+                        text = "Nema obrisanih partija u zapisniku.",
+                        color = Color.LightGray,
+                        fontSize = 14.sp
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(deletionLogs, key = { it.id }) { entry ->
+                            val mDate = runCatching {
+                                LocalDate.parse(entry.matchDateIso).format(displayFormatter)
+                            }.getOrDefault(entry.matchDateIso)
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF0F172A), RoundedCornerShape(8.dp))
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "Obrisao: ${entry.deletedBy}",
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFF87171),
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = "Kada: ${entry.deletedAtFormatted}",
+                                    color = Color.LightGray,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = "Partija ($mDate): ${entry.p1Name} ${entry.p1Score} : ${entry.p2Score} ${entry.p2Name}",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLogsDialog = false }) { Text("Zatvori") }
+            }
+        )
+    }
+
+    // DIJALOG ZA KOD SOBE I ŠIFRU BRISANJA
     if (showRoomDialog) {
         var tempCode by remember { mutableStateOf(roomCode) }
+        var tempPin by remember { mutableStateOf(deletePin) }
         AlertDialog(
             onDismissRequest = { showRoomDialog = false },
-            title = { Text("Sinkronizacija u oblaku") },
+            title = { Text("Sinkronizacija i šifra") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Upišite isti kod sobe na oba mobitela kako biste dijelili iste rezultate u stvarnom vremenu.",
+                        text = "Kod sobe povezuje oba mobitela, a šifra štiti partije od slučajnog brisanja.",
                         fontSize = 13.sp,
                         color = Color.LightGray
                     )
@@ -571,17 +714,34 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                         label = { Text("Kod sobe") },
                         singleLine = true
                     )
+                    OutlinedTextField(
+                        value = tempPin,
+                        onValueChange = { if (it.length <= 12) tempPin = it.trim() },
+                        label = { Text("Šifra za brisanje partije") },
+                        singleLine = true
+                    )
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val cleaned = tempCode.trim()
-                    if (cleaned.isNotBlank()) {
-                        roomCode = cleaned
-                        prefs.edit().putString("room_code", cleaned).apply()
-                        Toast.makeText(context, "Povezano sa sobom: $cleaned", Toast.LENGTH_SHORT).show()
+                    val cleanedCode = tempCode.trim()
+                    val cleanedPin = tempPin.trim()
+                    if (cleanedCode.isNotBlank() && cleanedPin.length >= 3) {
+                        roomCode = cleanedCode
+                        deletePin = cleanedPin
+                        prefs.edit()
+                            .putString("room_code", cleanedCode)
+                            .putString("delete_pin", cleanedPin)
+                            .apply()
+                        roomDoc(cleanedCode).set(
+                            mapOf("deletePin" to cleanedPin),
+                            SetOptions.merge()
+                        )
+                        Toast.makeText(context, "Postavke spremljene", Toast.LENGTH_SHORT).show()
+                        showRoomDialog = false
+                    } else {
+                        Toast.makeText(context, "Šifra mora imati barem 3 znaka", Toast.LENGTH_SHORT).show()
                     }
-                    showRoomDialog = false
                 }) { Text("Spremi") }
             },
             dismissButton = {
@@ -644,15 +804,80 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         )
     }
 
+    // POTVRDA BRISANJA REDA UZ ŠIFRU I ODABIR TKO BRIŠE
     matchToDelete?.let { target ->
+        var selectedDeleter by remember { mutableStateOf(p2Name) }
+        var pinAttempt by remember { mutableStateOf("") }
+        var pinError by remember { mutableStateOf(false) }
+
         AlertDialog(
             onDismissRequest = { matchToDelete = null },
-            title = { Text("Obrisati partiju?") },
-            text = { Text("Jeste li sigurni da želite obrisati unos (${target.p1Score} : ${target.p2Score})?") },
+            title = { Text("Brisanje partije (${target.p1Score} : ${target.p2Score})") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Tko briše partiju?",
+                        fontSize = 13.sp,
+                        color = Color.LightGray
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedDeleter == p1Name,
+                            onClick = { selectedDeleter = p1Name },
+                            label = {
+                                Text(
+                                    text = p1Name,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = selectedDeleter == p2Name,
+                            onClick = { selectedDeleter = p2Name },
+                            label = {
+                                Text(
+                                    text = p2Name,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    OutlinedTextField(
+                        value = pinAttempt,
+                        onValueChange = {
+                            pinAttempt = it
+                            pinError = false
+                        },
+                        label = { Text("Upiši šifru za brisanje") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = pinError,
+                        singleLine = true
+                    )
+                    if (pinError) {
+                        Text(
+                            text = "Netočna šifra. Brisanje nije dopušteno.",
+                            color = Color(0xFFEF4444),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    deleteMatchFromCloud(target.id)
-                    matchToDelete = null
+                    if (pinAttempt.trim() == deletePin) {
+                        deleteMatchWithLog(target, selectedDeleter)
+                        Toast.makeText(context, "Partija obrisana i zabilježena u log", Toast.LENGTH_SHORT).show()
+                        matchToDelete = null
+                    } else {
+                        pinError = true
+                    }
                 }) { Text("Obriši", color = Color(0xFFEF4444)) }
             },
             dismissButton = {
