@@ -53,8 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreSettings
-import com.google.firebase.firestore.PersistentCacheSettings
 import com.google.firebase.firestore.SetOptions
 import org.json.JSONArray
 import org.json.JSONObject
@@ -93,9 +91,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val db = FirebaseFirestore.getInstance()
-        db.firestoreSettings = FirebaseFirestoreSettings.Builder()
-            .setLocalCacheSettings(PersistentCacheSettings.newBuilder().build())
-            .build()
 
         setContent {
             val darkColors = darkColorScheme(
@@ -157,7 +152,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     fun roomDoc(code: String) =
         db.collection("rooms").document(code)
 
-    // Jednokratni prijenos postojećih lokalnih rezultata u odabranu sobu
     LaunchedEffect(roomCode) {
         val migratedKey = "migrated_$roomCode"
         val localSnapshot = loadMatches(prefs.getString("matches_json", "[]") ?: "[]")
@@ -177,7 +171,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         }
     }
 
-    // Sinkronizacija partija i imena igrača u stvarnom vremenu
     DisposableEffect(roomCode) {
         val roomListener = roomDoc(roomCode).addSnapshotListener { snap, _ ->
             if (snap != null && snap.exists()) {
@@ -332,7 +325,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // KARTICA STATISTIKE
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                 shape = RoundedCornerShape(12.dp),
@@ -404,7 +396,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 }
             }
 
-            // BRZI UNOS NOVOG REDA
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                 shape = RoundedCornerShape(12.dp),
@@ -491,7 +482,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 }
             }
 
-            // ZAGLAVLJE TABLICE
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -506,7 +496,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 Spacer(modifier = Modifier.width(32.dp))
             }
 
-            // REDOVI TABLICE
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -564,7 +553,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         }
     }
 
-    // DIJALOG ZA KOD SOBE (SINKRONIZACIJA UREĐAJA)
     if (showRoomDialog) {
         var tempCode by remember { mutableStateOf(roomCode) }
         AlertDialog(
@@ -602,7 +590,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         )
     }
 
-    // KALENDAR DIALOG
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = selectedDate.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
@@ -625,7 +612,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         }
     }
 
-    // DIJALOG ZA PROMJENU IMENA STUPACA
     if (showEditNamesDialog) {
         var tempP1 by remember { mutableStateOf(p1Name) }
         var tempP2 by remember { mutableStateOf(p2Name) }
@@ -658,7 +644,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         )
     }
 
-    // POTVRDA BRISANJA REDA
     matchToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { matchToDelete = null },
@@ -748,7 +733,6 @@ fun TrendChartScreen(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // IZBORNIK ZADNJIH 10 / 50 / 100
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -772,7 +756,6 @@ fun TrendChartScreen(
                 }
             }
 
-            // LEGENDA I SAŽETAK ODABRANOG RASPONA
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                 shape = RoundedCornerShape(12.dp),
@@ -788,4 +771,171 @@ fun TrendChartScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(modifier = Modifier.size(10.dp).background(p1Color, CircleShape))
-                            Text(p1Name,
+                            Text(p1Name, fontWeight = FontWeight.Bold, color = p1Color, fontSize = 15.sp)
+                        }
+                        Text("Pobjede: $p1Wins", fontSize = 12.sp, color = Color.LightGray)
+                        Text("Prosjek: $p1Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Prikazano", fontSize = 11.sp, color = Color.Gray)
+                        Text("${chartMatches.size}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF4ADE80))
+                        Text("partija", fontSize = 11.sp, color = Color.Gray)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(modifier = Modifier.size(10.dp).background(p2Color, CircleShape))
+                            Text(p2Name, fontWeight = FontWeight.Bold, color = p2Color, fontSize = 15.sp)
+                        }
+                        Text("Pobjede: $p2Wins", fontSize = 12.sp, color = Color.LightGray)
+                        Text("Prosjek: $p2Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                if (chartMatches.size < 2) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Unesi barem 2 partije za prikaz linijskog grafikona.",
+                            color = Color.LightGray,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(24.dp)
+                        )
+                    }
+                } else {
+                    val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
+                    val rawMin = allScores.minOrNull() ?: 0
+                    val rawMax = allScores.maxOrNull() ?: 1000
+                    val minVal = ((rawMin - 50).coerceAtLeast(0) / 50) * 50
+                    val maxVal = (((rawMax + 50) / 50) + 1) * 50
+                    val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
+                    val midVal = minVal + rangeSpan / 2
+
+                    val firstDate = runCatching { LocalDate.parse(chartMatches.first().dateIso).format(shortFormatter) }.getOrDefault("")
+                    val lastDate = runCatching { LocalDate.parse(chartMatches.last().dateIso).format(shortFormatter) }.getOrDefault("")
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(end = 8.dp),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                Text("$maxVal", fontSize = 11.sp, color = Color.Gray)
+                                Text("$midVal", fontSize = 11.sp, color = Color.Gray)
+                                Text("$minVal", fontSize = 11.sp, color = Color.Gray)
+                            }
+
+                            Canvas(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            ) {
+                                val w = size.width
+                                val h = size.height
+                                val gridColor = Color(0xFF334155)
+                                val dashEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+
+                                listOf(0f, 0.5f, 1f).forEach { ratio ->
+                                    val y = h * ratio
+                                    drawLine(
+                                        color = gridColor,
+                                        start = Offset(0f, y),
+                                        end = Offset(w, y),
+                                        strokeWidth = 1.dp.toPx(),
+                                        pathEffect = dashEffect
+                                    )
+                                }
+
+                                val stepX = w / (chartMatches.size - 1).coerceAtLeast(1)
+                                val p1Path = Path()
+                                val p2Path = Path()
+                                val showDots = chartMatches.size <= 25
+                                val strokeWidthPx = if (chartMatches.size <= 25) 3.dp.toPx() else 2.dp.toPx()
+
+                                chartMatches.forEachIndexed { index, m ->
+                                    val x = index * stepX
+                                    val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
+                                    val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
+
+                                    if (index == 0) {
+                                        p1Path.moveTo(x, y1)
+                                        p2Path.moveTo(x, y2)
+                                    } else {
+                                        p1Path.lineTo(x, y1)
+                                        p2Path.lineTo(x, y2)
+                                    }
+                                }
+
+                                drawPath(
+                                    path = p1Path,
+                                    color = p1Color,
+                                    style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                                drawPath(
+                                    path = p2Path,
+                                    color = p2Color,
+                                    style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+
+                                if (showDots) {
+                                    chartMatches.forEachIndexed { index, m ->
+                                        val x = index * stepX
+                                        val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
+                                        val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
+                                        drawCircle(color = p1Color, radius = 4.dp.toPx(), center = Offset(x, y1))
+                                        drawCircle(color = p2Color, radius = 4.dp.toPx(), center = Offset(x, y2))
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 36.dp, top = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(firstDate, fontSize = 11.sp, color = Color.Gray)
+                            Text("Kronološki slijed partija →", fontSize = 11.sp, color = Color.Gray)
+                            Text(lastDate, fontSize = 11.sp, color = Color.Gray)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun exportAndShareChart(
+    context: Context,
+    chartMatches: List<JambMatch>,
+    p1Name: String,
+    p2Name: String,
+    p1ColorInt: Int,
+    p2ColorInt: Int,
+    rangeLabel: String
+) {
+    runCatching {
+        val width = 1200
+        val height = 800
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+
+        canvas.drawColor(android.graphics.Color.parseColor("#0F172A"))
+
+        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor
