@@ -1,0 +1,69 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Tamnoplava pozadina s blagim sjajem -->
+    <path
+        android:pathData="M15,15h78v78h-78z"
+        android:fillColor="#FF0F172A"/>
+    <path
+        android:pathData="M15,15 C25,25 83,25 93,15 C93,25 93,83 93,93 C83,83 25,83 15,93 C15,83 15,25 15,15 Z"
+        android:fillColor="#FF1E293B"/>
+
+    <!-- CRVENA KOCKICA (Lijeva, u prvom planu) -->
+    <!-- Tijelo kockice -->
+    <path
+        android:pathData="M24,46 L44,36 L60,48 L40,60 Z"
+        android:fillColor="#FFE11D48"/> <!-- Prednja gornja ploha -->
+    <path
+        android:pathData="M24,46 L40,60 L40,84 L24,68 Z"
+        android:fillColor="#FFBE123C"/> <!-- Lijeva ploha -->
+    <path
+        android:pathData="M40,60 L60,48 L60,70 L40,84 Z"
+        android:fillColor="#FF9F1239"/> <!-- Desna ploha -->
+
+    <!-- Točkice na crvenoj kockici -->
+    <path android:pathData="M32,53 A2.5,2.5 0 1,1 32,52.9 Z" android:fillColor="#FFFFFFFF"/> <!-- Jedinica/Gornja -->
+    <path android:pathData="M44,45 A2.5,2.5 0 1,1 44,44.9 Z" android:fillColor="#FFFFFFFF"/>
+    <path android:pathData="M51,41 A2.5,2.5 0 1,1 51,40.9 Z" android:fillColor="#FFFFFFFF"/>
+    
+    <path android:pathData="M32,60 A2,2 0 1,1 32,59.9 Z" android:fillColor="#FFE2E8F0"/> <!-- Točke sa strane -->
+    <path android:pathData="M32,74 A2,2 0 1,1 32,73.9 Z" android:fillColor="#FFE2E8F0"/>
+    
+    <path android:pathData="M48,58 A2,2 0 1,1 48,57.9 Z" android:fillColor="#FFCBD5E1"/>
+    <path android:pathData="M52,66 A2,2 0 1,1 52,65.9 Z" android:fillColor="#FFCBD5E1"/>
+    <path android:pathData="M46,74 A2,2 0 1,1 46,73.9 Z" android:fillColor="#FFCBD5E1"/>
+
+    <!-- BIJELA KOCKICA (Desna, blago iza) -->
+    <!-- Tijelo kockice -->
+    <path
+        android:pathData="M48,28 L68,22 L80,32 L60,40 Z"
+        android:fillColor="#FFF1F5F9"/> <!-- Gornja ploha -->
+    <path
+        android:pathData="M48,28 L60,40 L60,60 L48,48 Z"
+        android:fillColor="#FFE2E8F0"/> <!-- Lijeva ploha -->
+    <path
+        android:pathData="M60,40 L80,32 L80,50 L60,60 Z"
+        android:fillColor="#FFCBD5E1"/> <!-- Desna ploha -->
+
+    <!-- Točkice na bijeloj kockici -->
+    <path android:pathData="M64,31 A2.5,2.5 0 1,1 64,30.9 Z" android:fillColor="#FF0F172A"/> <!-- Crne točkice -->
+    <path android:pathData="M58,29 A2,2 0 1,1 58,28.9 Z" android:fillColor="#FF0F172A"/>
+    <path android:pathData="M70,33 A2,2 0 1,1 70,32.9 Z" android:fillColor="#FF0F172A"/>
+    
+    <path android:pathData="M53,35 A2,2 0 1,1 53,34.9 Z" android:fillColor="#FF1E293B"/>
+    <path android:pathData="M55,41 A2,2 0 1,1 55,40.9 Z" android:fillColor="#FF1E293B"/>
+    <path android:pathData="M53,46 A2,2 0 1,1 53,45.9 Z" android:fillColor="#FF1E293B"/>
+    
+    <path android:pathData="M67,46 A2,2 0 1,1 67,45.9 Z" android:fillColor="#FF334155"/>
+    <path android:pathData="M71,51 A2,2 0 1,1 71,50.9 Z" android:fillColor="#FF334155"/>
+    <path android:pathData="M69,40 A2,2 0 1,1 69,39.9 Z" android:fillColor="#FF334155"/>
+    <path android:pathData="M73,45 A2,2 0 1,1 73,44.9 Z" android:fillColor="#FF334155"/>
+
+    <!-- Ukrasne iskrice / efekt bacanja -->
+    <path android:pathData="M43,15 L45,18 L43,21 L41,18 Z" android:fillColor="#FF38BDF8"/>
+    <path android:pathData="M84,55 L86,57 L84,59 L82,57 Z" android:fillColor="#FF38BDF8"/>
+    <path android:pathData="M24,28 L27,30 L24,32 L21,30 Z" android:fillColor="#FF4ADE80"/>
+</vector>
