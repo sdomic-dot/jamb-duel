@@ -1,5 +1,5 @@
 name: Build Jamb Duel APK
-
+run: gradle assembleDebug
 on:
   push:
     branches: [ "main" ]
