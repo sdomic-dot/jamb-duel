@@ -19,7 +19,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -348,6 +347,16 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     val p2Avg = if (filteredMatches.isNotEmpty()) p2Total / filteredMatches.size else 0
     val p1Max = filteredMatches.maxOfOrNull { it.p1Score } ?: 0
     val p2Max = filteredMatches.maxOfOrNull { it.p2Score } ?: 0
+
+    val bestCombinedMatch = remember(filteredMatches) {
+        filteredMatches.maxByOrNull { it.p1Score + it.p2Score }
+    }
+    val maxCombinedScore = bestCombinedMatch?.let { it.p1Score + it.p2Score } ?: 0
+    val maxCombinedDetails = bestCombinedMatch?.let { m ->
+        val d = runCatching { LocalDate.parse(m.dateIso).format(shortFormatter) }.getOrDefault(m.dateIso)
+        "$maxCombinedScore (${m.p1Score}+${m.p2Score}, $d)"
+    } ?: "-"
+
     val rivalryStats = remember(filteredMatches, p1Name, p2Name) {
         calculateRivalryStats(filteredMatches, nameA = p1Name, nameB = p2Name)
     }
@@ -655,7 +664,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Rivalstvo i forma · ${stats.currentStreakLabel}",
+                                text = "Rivalstvo i forma · ${stats.currentStreakLabel} · Max zbroj: $maxCombinedScore",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF4ADE80),
@@ -677,13 +686,37 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            RivalryCard(
-                                stats = stats,
-                                nameA = p1Name,
-                                nameB = p2Name,
-                                colorA = p1Color,
-                                colorB = p2Color
-                            )
+                            Column(
+                                modifier = Modifier.padding(bottom = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                RivalryCard(
+                                    stats = stats,
+                                    nameA = p1Name,
+                                    nameB = p2Name,
+                                    colorA = p1Color,
+                                    colorB = p2Color
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Najveći zbroj:",
+                                        fontSize = 12.sp,
+                                        color = Color.LightGray
+                                    )
+                                    Text(
+                                        text = maxCombinedDetails,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFBBF24)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
