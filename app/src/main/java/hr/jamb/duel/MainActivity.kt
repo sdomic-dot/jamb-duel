@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -403,275 +405,302 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             )
         }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        StatsPeriod.entries.forEach { period ->
-                            FilterChip(
-                                selected = selectedPeriod == period,
-                                onClick = { selectedPeriod = period },
-                                label = {
-                                    Text(
-                                        text = period.label,
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Visible,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+                // Rezervirani prostor za sklopivu traku na samom vrhu (ispod naslova Jamb Duel)
+                Spacer(modifier = Modifier.height(44.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(p1Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p1Color)
-                            Text("$p1Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
-                            Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("PARTIJA: ${filteredMatches.size}", fontSize = 11.sp, color = Color.LightGray)
-                            Text("VS", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF4ADE80))
-                            if (draws > 0) {
-                                Text("Neriješeno: $draws", fontSize = 11.sp, color = Color.Gray)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            StatsPeriod.entries.forEach { period ->
+                                FilterChip(
+                                    selected = selectedPeriod == period,
+                                    onClick = { selectedPeriod = period },
+                                    label = {
+                                        Text(
+                                            text = period.label,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Visible,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(p2Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p2Color)
-                            Text("$p2Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
-                            Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceAround,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(p1Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p1Color)
+                                Text("$p1Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
+                                Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("PARTIJA: ${filteredMatches.size}", fontSize = 11.sp, color = Color.LightGray)
+                                Text("VS", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF4ADE80))
+                                if (draws > 0) {
+                                    Text("Neriješeno: $draws", fontSize = 11.sp, color = Color.Gray)
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(p2Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p2Color)
+                                Text("$p2Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
+                                Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
+                            }
+                        }
+
+                        HorizontalDivider(color = Color(0xFF334155))
+
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Ukupno bodova:", fontSize = 12.sp, color = Color.LightGray)
+                            Text("$p1Total  :  $p2Total", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Prosjek po partiji:", fontSize = 12.sp, color = Color.LightGray)
+                            Text("$p1Avg  :  $p2Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Najbolji rezultat:", fontSize = 12.sp, color = Color.LightGray)
+                            Text("$p1Max  :  $p2Max", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-
-                    HorizontalDivider(color = Color(0xFF334155))
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Ukupno bodova:", fontSize = 12.sp, color = Color.LightGray)
-                        Text("$p1Total  :  $p2Total", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Prosjek po partiji:", fontSize = 12.sp, color = Color.LightGray)
-                        Text("$p1Avg  :  $p2Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najbolji rezultat:", fontSize = 12.sp, color = Color.LightGray)
-                        Text("$p1Max  :  $p2Max", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
                 }
-            }
 
-            // SKLOPIVA KARTICA ZA RIVALSTVO (zatvorena po defaultu da unos bude uvijek vidljiv)
-            rivalryStats?.let { stats ->
-                Surface(
-                    color = Color(0xFF1E293B),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showRivalryCard = !showRivalryCard }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Rivalstvo i forma: ${stats.currentStreakLabel}",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF4ADE80)
-                        )
-                        Text(
-                            text = if (showRivalryCard) "Sakrij" else "Prikaži",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF38BDF8)
-                        )
-                    }
-                }
-                if (showRivalryCard) {
-                    RivalryCard(
-                        stats = stats,
-                        nameA = p1Name,
-                        nameB = p2Name,
-                        colorA = p1Color,
-                        colorB = p2Color
-                    )
-                }
-            }
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showDatePicker = true }
-                            .background(Color(0xFF0F172A), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showDatePicker = true }
+                                .background(Color(0xFF0F172A), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.weight(1f)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(Icons.Default.DateRange, contentDescription = "Datum", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.DateRange, contentDescription = "Datum", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = "Datum: ${selectedDate.format(displayFormatter)}",
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                             Text(
-                                text = "Datum: ${selectedDate.format(displayFormatter)}",
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp,
+                                text = "Promijeni",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF38BDF8),
                                 maxLines = 1,
                                 softWrap = false
                             )
                         }
-                        Text(
-                            text = "Promijeni",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF38BDF8),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = p1Input,
-                            onValueChange = { if (it.length <= 5) p1Input = it.filter { c -> c.isDigit() } },
-                            label = { Text(p1Name, maxLines = 1, color = p1Color) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = p2Input,
-                            onValueChange = { if (it.length <= 5) p2Input = it.filter { c -> c.isDigit() } },
-                            label = { Text(p2Name, maxLines = 1, color = p2Color) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = {
-                                val s1 = p1Input.toIntOrNull()
-                                val s2 = p2Input.toIntOrNull()
-                                if (s1 != null && s2 != null) {
-                                    val newMatch = JambMatch(
-                                        dateIso = selectedDate.toString(),
-                                        p1Score = s1,
-                                        p2Score = s2
-                                    )
-                                    addMatchToCloud(newMatch)
-                                    p1Input = ""
-                                    p2Input = ""
-                                } else {
-                                    Toast.makeText(context, "Upiši oba rezultata", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.height(56.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Dodaj")
+                            OutlinedTextField(
+                                value = p1Input,
+                                onValueChange = { if (it.length <= 5) p1Input = it.filter { c -> c.isDigit() } },
+                                label = { Text(p1Name, maxLines = 1, color = p1Color) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = p2Input,
+                                onValueChange = { if (it.length <= 5) p2Input = it.filter { c -> c.isDigit() } },
+                                label = { Text(p2Name, maxLines = 1, color = p2Color) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    val s1 = p1Input.toIntOrNull()
+                                    val s2 = p2Input.toIntOrNull()
+                                    if (s1 != null && s2 != null) {
+                                        val newMatch = JambMatch(
+                                            dateIso = selectedDate.toString(),
+                                            p1Score = s1,
+                                            p2Score = s2
+                                        )
+                                        addMatchToCloud(newMatch)
+                                        p1Input = ""
+                                        p2Input = ""
+                                    } else {
+                                        Toast.makeText(context, "Upiši oba rezultata", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.height(56.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "Dodaj")
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF334155), RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Datum", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(p1Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p1Color)
+                    Text(p2Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p2Color)
+                    Text("Razlika", modifier = Modifier.weight(0.9f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.End)
+                    Spacer(modifier = Modifier.width(32.dp))
+                }
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(filteredMatches, key = { it.id }) { match ->
+                        val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
+                        val p1Won = match.p1Score > match.p2Score
+                        val p2Won = match.p2Score > match.p1Score
+                        val diff = kotlin.math.abs(match.p1Score - match.p2Score)
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFF1E293B), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(dateText, modifier = Modifier.weight(1.2f), fontSize = 13.sp, color = Color.LightGray)
+                            Text(
+                                text = "${match.p1Score}",
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Center,
+                                fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                color = if (p1Won) p1Color else Color.White,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "${match.p2Score}",
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Center,
+                                fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                color = if (p2Won) p2Color else Color.White,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = if (diff == 0) "0" else "+$diff",
+                                modifier = Modifier.weight(0.9f),
+                                textAlign = TextAlign.End,
+                                fontSize = 13.sp,
+                                color = when {
+                                    p1Won -> p1Color
+                                    p2Won -> p2Color
+                                    else -> Color.Gray
+                                }
+                            )
+                            IconButton(
+                                onClick = { matchToDelete = match },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = "Obriši", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF334155), RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Datum", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(p1Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p1Color)
-                Text(p2Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p2Color)
-                Text("Razlika", modifier = Modifier.weight(0.9f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.End)
-                Spacer(modifier = Modifier.width(32.dp))
-            }
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                items(filteredMatches, key = { it.id }) { match ->
-                    val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
-                    val p1Won = match.p1Score > match.p2Score
-                    val p2Won = match.p2Score > match.p1Score
-                    val diff = kotlin.math.abs(match.p1Score - match.p2Score)
-
-                    Row(
+            // ZASEBNA SKLOPIVA KARTICA NA SAMOM VRHU (ispod naslova Jamb Duel)
+            rivalryStats?.let { stats ->
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        color = Color(0xFF1E293B),
+                        shadowElevation = if (showRivalryCard) 8.dp else 2.dp,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFF1E293B), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .clickable { showRivalryCard = !showRivalryCard }
                     ) {
-                        Text(dateText, modifier = Modifier.weight(1.2f), fontSize = 13.sp, color = Color.LightGray)
-                        Text(
-                            text = "${match.p1Score}",
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
-                            color = if (p1Won) p1Color else Color.White,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            text = "${match.p2Score}",
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
-                            color = if (p2Won) p2Color else Color.White,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            text = if (diff == 0) "0" else "+$diff",
-                            modifier = Modifier.weight(0.9f),
-                            textAlign = TextAlign.End,
-                            fontSize = 13.sp,
-                            color = when {
-                                p1Won -> p1Color
-                                p2Won -> p2Color
-                                else -> Color.Gray
-                            }
-                        )
-                        IconButton(
-                            onClick = { matchToDelete = match },
-                            modifier = Modifier.size(32.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Obriši", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                            Text(
+                                text = "Rivalstvo i forma · ${stats.currentStreakLabel}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF4ADE80),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = if (showRivalryCard) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = if (showRivalryCard) "Zatvori rivalstvo" else "Otvori rivalstvo",
+                                tint = Color(0xFF38BDF8),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    if (showRivalryCard) {
+                        Surface(
+                            shadowElevation = 12.dp,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            RivalryCard(
+                                stats = stats,
+                                nameA = p1Name,
+                                nameB = p2Name,
+                                colorA = p1Color,
+                                colorB = p2Color
+                            )
                         }
                     }
                 }
@@ -722,7 +751,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     fontSize = 12.sp
                                 )
                                 Text(
-                                    text = "Partija ($mDate): ${entry.p1Name} ${entry.p1Score} : ${entry.p2Score} ${entry.p2Name}",
+                                    text = "Partija ($mDate): ${entry.p1Name}${entry.p1Score} : ${entry.p2Score}${entry.p2Name}",
                                     color = Color.White,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
@@ -856,7 +885,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
 
         AlertDialog(
             onDismissRequest = { matchToDelete = null },
-            title = { Text("Brisanje partije (${target.p1Score} : ${target.p2Score})") },
+            title = { Text("Brisanje partije (${target.p1Score} :${target.p2Score})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -1180,212 +1209,3 @@ fun TrendChartScreen(
                         ) {
                             Text(firstDate, fontSize = 11.sp, color = Color.Gray)
                             Text("Kronološki slijed partija →", fontSize = 11.sp, color = Color.Gray)
-                            Text(lastDate, fontSize = 11.sp, color = Color.Gray)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun exportAndShareChart(
-    context: Context,
-    chartMatches: List<JambMatch>,
-    p1Name: String,
-    p2Name: String,
-    p1Color: Color,
-    p2Color: Color,
-    rangeLabel: String
-) {
-    runCatching {
-        val width = 1200
-        val height = 800
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-
-        canvas.drawColor(android.graphics.Color.parseColor("#0F172A"))
-
-        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#1E293B")
-            style = Paint.Style.FILL
-        }
-        canvas.drawRoundRect(40f, 40f, width - 40f, height - 40f, 28f, 28f, cardPaint)
-
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textSize = 42f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText("Jamb Duel — $rangeLabel (${chartMatches.size} partija)", 80f, 110f, titlePaint)
-
-        val p1Wins = chartMatches.count { it.p1Score > it.p2Score }
-        val p2Wins = chartMatches.count { it.p2Score > it.p1Score }
-        val p1Avg = chartMatches.sumOf { it.p1Score } / chartMatches.size
-        val p2Avg = chartMatches.sumOf { it.p2Score } / chartMatches.size
-
-        val p1ColorInt = p1Color.toArgb()
-        val p2ColorInt = p2Color.toArgb()
-
-        val p1LegendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = p1ColorInt
-            textSize = 30f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val p2LegendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = p2ColorInt
-            textSize = 30f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawCircle(95f, 160f, 12f, p1LegendPaint)
-        canvas.drawText("$p1Name: $p1Wins pobjeda (prosjek $p1Avg)", 120f, 170f, p1LegendPaint)
-
-        canvas.drawCircle(630f, 160f, 12f, p2LegendPaint)
-        canvas.drawText("$p2Name: $p2Wins pobjeda (prosjek $p2Avg)", 655f, 170f, p2LegendPaint)
-
-        val chartLeft = 160f
-        val chartTop = 230f
-        val chartRight = width - 90f
-        val chartBottom = height - 120f
-        val chartW = chartRight - chartLeft
-        val chartH = chartBottom - chartTop
-
-        val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
-        val rawMin = allScores.minOrNull() ?: 0
-        val rawMax = allScores.maxOrNull() ?: 1000
-        val minVal = ((rawMin - 50).coerceAtLeast(0) / 50) * 50
-        val maxVal = (((rawMax + 50) / 50) + 1) * 50
-        val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
-        val midVal = minVal + rangeSpan / 2
-
-        val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#334155")
-            strokeWidth = 2f
-            style = Paint.Style.STROKE
-            pathEffect = DashPathEffect(floatArrayOf(14f, 14f), 0f)
-        }
-        val axisTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#94A3B8")
-            textSize = 24f
-            textAlign = Paint.Align.RIGHT
-        }
-
-        val yLevels = listOf(0f to maxVal, 0.5f to midVal, 1f to minVal)
-        yLevels.forEach { (ratio, labelVal) ->
-            val y = chartTop + chartH * ratio
-            canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
-            canvas.drawText("$labelVal", chartLeft - 18f, y + 8f, axisTextPaint)
-        }
-
-        val stepX = chartW / (chartMatches.size - 1).coerceAtLeast(1)
-        val p1LinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = p1ColorInt
-            strokeWidth = if (chartMatches.size <= 25) 6f else 4f
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-        val p2LinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = p2ColorInt
-            strokeWidth = if (chartMatches.size <= 25) 6f else 4f
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-
-        val p1Path = android.graphics.Path()
-        val p2Path = android.graphics.Path()
-        chartMatches.forEachIndexed { idx, m ->
-            val x = chartLeft + idx * stepX
-            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
-            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
-            if (idx == 0) {
-                p1Path.moveTo(x, y1)
-                p2Path.moveTo(x, y2)
-            } else {
-                p1Path.lineTo(x, y1)
-                p2Path.lineTo(x, y2)
-            }
-        }
-        canvas.drawPath(p1Path, p1LinePaint)
-        canvas.drawPath(p2Path, p2LinePaint)
-
-        if (chartMatches.size <= 25) {
-            val dot1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1ColorInt; style = Paint.Style.FILL }
-            val dot2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2ColorInt; style = Paint.Style.FILL }
-            chartMatches.forEachIndexed { idx, m ->
-                val x = chartLeft + idx * stepX
-                val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
-                val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
-                canvas.drawCircle(x, y1, 8f, dot1Paint)
-                canvas.drawCircle(x, y2, 8f, dot2Paint)
-            }
-        }
-
-        val shortFmt = DateTimeFormatter.ofPattern("dd.MM.yyyy.")
-        val firstDate = runCatching { LocalDate.parse(chartMatches.first().dateIso).format(shortFmt) }.getOrDefault("")
-        val lastDate = runCatching { LocalDate.parse(chartMatches.last().dateIso).format(shortFmt) }.getOrDefault("")
-
-        val xLeftPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#94A3B8")
-            textSize = 24f
-            textAlign = Paint.Align.LEFT
-        }
-        val xRightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#94A3B8")
-            textSize = 24f
-            textAlign = Paint.Align.RIGHT
-        }
-        canvas.drawText(firstDate, chartLeft, chartBottom + 45f, xLeftPaint)
-        canvas.drawText(lastDate, chartRight, chartBottom + 45f, xRightPaint)
-
-        val exportDir = File(context.cacheDir, "charts").apply { mkdirs() }
-        val file = File(exportDir, "jamb_duel_grafikon.png")
-        FileOutputStream(file).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
-
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Jamb Duel - $rangeLabel")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(shareIntent, "Izvezi grafikon"))
-    }.onFailure {
-        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun saveMatches(list: List<JambMatch>): String {
-    val arr = JSONArray()
-    list.forEach { m ->
-        val obj = JSONObject()
-        obj.put("id", m.id)
-        obj.put("dateIso", m.dateIso)
-        obj.put("p1Score", m.p1Score)
-        obj.put("p2Score", m.p2Score)
-        arr.put(obj)
-    }
-    return arr.toString()
-}
-
-private fun loadMatches(json: String): List<JambMatch> {
-    val result = mutableListOf<JambMatch>()
-    runCatching {
-        val arr = JSONArray(json)
-        for (i in 0 until arr.length()) {
-            val obj = arr.getJSONObject(i)
-            result.add(
-                JambMatch(
-                    id = obj.optString("id", UUID.randomUUID().toString()),
-                    dateIso = obj.getString("dateIso"),
-                    p1Score = obj.getInt("p1Score"),
-                    p2Score = obj.getInt("p2Score")
-                )
-            )
-        }
-    }
-    return result.sortedByDescending { it.dateIso }
-}
