@@ -987,7 +987,7 @@ private fun exportAndShareChart(
 
         val dir = File(context.cacheDir, "charts").apply { mkdirs() }
         val file = File(dir, "jamb_duel_grafikon.png")
-        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
 
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
