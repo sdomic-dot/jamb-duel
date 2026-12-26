@@ -359,6 +359,30 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         "$maxCombinedScore (${m.p1Score}+${m.p2Score}, $d)"
     } ?: "-"
 
+    val lowestCombinedMatch = remember(filteredMatches) {
+        filteredMatches.minByOrNull { it.p1Score + it.p2Score }
+    }
+    val minCombinedScore = lowestCombinedMatch?.let { it.p1Score + it.p2Score } ?: 0
+    val minCombinedDetails = lowestCombinedMatch?.let { m ->
+        val d = runCatching { LocalDate.parse(m.dateIso).format(shortFormatter) }.getOrDefault(m.dateIso)
+        "$minCombinedScore (${m.p1Score}+${m.p2Score}, $d)"
+    } ?: "-"
+
+    val minDiffMatch = remember(filteredMatches) {
+        filteredMatches.minByOrNull { kotlin.math.abs(it.p1Score - it.p2Score) }
+    }
+    val minDiffValue = minDiffMatch?.let { kotlin.math.abs(it.p1Score - it.p2Score) } ?: 0
+    val minDiffDetails = minDiffMatch?.let { m ->
+        val d = runCatching { LocalDate.parse(m.dateIso).format(shortFormatter) }.getOrDefault(m.dateIso)
+        val diff = kotlin.math.abs(m.p1Score - m.p2Score)
+        val who = when {
+            m.p1Score > m.p2Score -> p1Name
+            m.p2Score > m.p1Score -> p2Name
+            else -> "Neriješeno"
+        }
+        "$diff ($who, ${m.p1Score}:${m.p2Score}, $d)"
+    } ?: "-"
+
     val rivalryStats = remember(filteredMatches, p1Name, p2Name) {
         calculateRivalryStats(filteredMatches, nameA = p1Name, nameB = p2Name)
     }
@@ -678,7 +702,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Rivalstvo i forma · ${stats.currentStreakLabel} · Max zbroj: $maxCombinedScore",
+                                text = "Rivalstvo i forma · ${stats.currentStreakLabel} · Zbroj: $minCombinedScore–$maxCombinedScore · Min razlika: $minDiffValue",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF4ADE80),
@@ -728,6 +752,44 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFFFBBF24)
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Najmanji zbroj partije:",
+                                        fontSize = 12.sp,
+                                        color = Color.LightGray
+                                    )
+                                    Text(
+                                        text = minCombinedDetails,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF38BDF8)
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Najmanja razlika u partiji:",
+                                        fontSize = 12.sp,
+                                        color = Color.LightGray
+                                    )
+                                    Text(
+                                        text = minDiffDetails,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF4ADE80)
                                     )
                                 }
                                 Row(
