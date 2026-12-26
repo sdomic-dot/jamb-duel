@@ -1,4 +1,24 @@
 package hr.jamb.duel
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -7,14 +27,14 @@ data class RivalryStats(
     val winsA: Int,
     val winsB: Int,
     val draws: Int,
-    val currentStreakLabel: String, // npr. "Maja 3 u nizu"
+    val currentStreakLabel: String,
     val longestStreakA: Int,
     val longestStreakB: Int,
     val avgDiffWhenAWin: Int,
     val avgDiffWhenBWin: Int,
-    val closeWinsA: Int,   // razlika < 50
+    val closeWinsA: Int,
     val closeWinsB: Int,
-    val bigWinsA: Int,     // razlika >= 200
+    val bigWinsA: Int,
     val bigWinsB: Int,
     val highScoreA: Int,
     val highScoreB: Int,
@@ -25,14 +45,14 @@ data class RivalryStats(
 )
 
 fun calculateRivalryStats(
-    matches: List<MatchRecord>, // prilagodi naziv svoje klase
+    matches: List<JambMatch>,
     nameA: String = "Maja",
     nameB: String = "Saša"
 ): RivalryStats? {
     if (matches.isEmpty()) return null
 
-    // Sortiraj kronološki (od najstarije prema najnovijoj) zbog nizova
-    val sorted = matches.sortedBy { it.timestamp }
+    // Sortiraj kronološki (isto-datumski zapisi zadržavaju stabilan redoslijed)
+    val sorted = matches.sortedBy { it.dateIso }
 
     var winsA = 0
     var winsB = 0
@@ -60,8 +80,8 @@ fun calculateRivalryStats(
     var biggestDiffOwner = "-"
 
     for (m in sorted) {
-        val scoreA = m.scoreA // prilagodi polje
-        val scoreB = m.scoreB // prilagodi polje
+        val scoreA = m.p1Score
+        val scoreB = m.p2Score
         val diff = abs(scoreA - scoreB)
 
         if (scoreA > highA) highA = scoreA
@@ -135,4 +155,92 @@ fun calculateRivalryStats(
         biggestWinDiff = biggestDiff,
         biggestWinOwner = biggestDiffOwner
     )
+}
+
+@Composable
+fun RivalryCard(
+    stats: RivalryStats,
+    nameA: String,
+    nameB: String,
+    colorA: Color = Color(0xFFF472B6),
+    colorB: Color = Color(0xFF38BDF8)
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Rivalstvo i forma (${stats.totalMatches} partija)",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+
+            Text(
+                text = "Trenutačna forma: ${stats.currentStreakLabel}",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF4ADE80)
+            )
+
+            HorizontalDivider(color = Color(0xFF334155))
+
+            StatCompareRow("Najdulji niz", "${stats.longestStreakA}", "${stats.longestStreakB}", colorA, colorB)
+            StatCompareRow("Prosjek razlike (pobj.)", "+${stats.avgDiffWhenAWin}", "+${stats.avgDiffWhenBWin}", colorA, colorB)
+            StatCompareRow("Tijesne (< 50)", "${stats.closeWinsA}", "${stats.closeWinsB}", colorA, colorB)
+            StatCompareRow("Uvjerljive (200+)", "${stats.bigWinsA}", "${stats.bigWinsB}", colorA, colorB)
+            StatCompareRow("Najmanji zbroj", "${stats.lowScoreA}", "${stats.lowScoreB}", colorA, colorB)
+
+            HorizontalDivider(color = Color(0xFF334155))
+
+            Text(
+                text = "Najveća razlika u partiji: +${stats.biggestWinDiff} (${stats.biggestWinOwner})",
+                fontSize = 12.sp,
+                color = Color.LightGray
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatCompareRow(
+    label: String,
+    valueA: String,
+    valueB: String,
+    colorA: Color,
+    colorB: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = valueA,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = colorA,
+            modifier = Modifier.weight(0.8f)
+        )
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = Color.LightGray,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1.4f)
+        )
+        Text(
+            text = valueB,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = colorB,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.8f)
+        )
+    }
 }
