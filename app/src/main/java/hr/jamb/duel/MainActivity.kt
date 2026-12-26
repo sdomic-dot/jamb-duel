@@ -19,8 +19,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ShowChart
@@ -663,6 +665,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     Surface(
                         color = Color(0xFF1E293B),
                         shape = RoundedCornerShape(10.dp),
+                        shadowElevation = 6.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { showRivalryCard = !showRivalryCard }
@@ -683,6 +686,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (showRivalryCard) "▲" else "▼",
                                 fontSize = 12.sp,
@@ -692,13 +696,20 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     }
 
                     if (showRivalryCard) {
+                        BackHandler { showRivalryCard = false }
+                        val rivalryScrollState = rememberScrollState()
                         Surface(
                             color = Color(0xFF1E293B),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            shadowElevation = 10.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 560.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(bottom = 10.dp),
+                                modifier = Modifier
+                                    .verticalScroll(rivalryScrollState)
+                                    .padding(bottom = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 RivalryCard(
@@ -719,7 +730,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Ukupno bodova:", fontSize = 12.sp, color = Color.LightGray)
+                                    Text("Ukupno bodova:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("$p1Total", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
                                         Text(":", fontSize = 12.sp, color = Color.Gray)
@@ -733,7 +744,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Prosjek po partiji:", fontSize = 12.sp, color = Color.LightGray)
+                                    Text("Prosjek po partiji:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("$p1Avg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
                                         Text(":", fontSize = 12.sp, color = Color.Gray)
@@ -747,7 +758,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Najveći rezultat:", fontSize = 12.sp, color = Color.LightGray)
+                                    Text("Najveći rezultat:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("$p1Max", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
                                         Text(":", fontSize = 12.sp, color = Color.Gray)
@@ -761,7 +772,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Najmanji rezultat:", fontSize = 12.sp, color = Color.LightGray)
+                                    Text("Najmanji rezultat:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("$p1Min", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
                                         Text(":", fontSize = 12.sp, color = Color.Gray)
@@ -782,13 +793,15 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     Text(
                                         text = "Najveći zbroj partije:",
                                         fontSize = 12.sp,
-                                        color = Color.LightGray
+                                        color = Color.LightGray,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Text(
                                         text = maxCombinedDetails,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFFBBF24)
+                                        color = Color(0xFFFBBF24),
+                                        textAlign = TextAlign.End
                                     )
                                 }
                                 Row(
@@ -801,13 +814,15 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     Text(
                                         text = "Najmanji zbroj partije:",
                                         fontSize = 12.sp,
-                                        color = Color.LightGray
+                                        color = Color.LightGray,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Text(
                                         text = minCombinedDetails,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF38BDF8)
+                                        color = Color(0xFF38BDF8),
+                                        textAlign = TextAlign.End
                                     )
                                 }
                                 Row(
@@ -818,15 +833,17 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Najmanja razlika u partiji:",
+                                        text = "Najmanja razlika:",
                                         fontSize = 12.sp,
-                                        color = Color.LightGray
+                                        color = Color.LightGray,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Text(
                                         text = minDiffDetails,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF4ADE80)
+                                        color = Color(0xFF4ADE80),
+                                        textAlign = TextAlign.End
                                     )
                                 }
                             }
