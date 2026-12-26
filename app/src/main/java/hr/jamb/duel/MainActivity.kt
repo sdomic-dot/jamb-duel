@@ -492,33 +492,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                 Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
                             }
                         }
-
-                        HorizontalDivider(color = Color(0xFF334155))
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Ukupno bodova:", fontSize = 12.sp, color = Color.LightGray)
-                            Text("$p1Total  :  $p2Total", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Prosjek po partiji:", fontSize = 12.sp, color = Color.LightGray)
-                            Text("$p1Avg  :  $p2Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Najveći rezultat:", fontSize = 12.sp, color = Color.LightGray)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("$p1Max", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p1Color)
-                                Text(":", fontSize = 12.sp, color = Color.Gray)
-                                Text("$p2Max", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p2Color)
-                            }
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Najmanji rezultat:", fontSize = 12.sp, color = Color.LightGray)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("$p1Min", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p1Color)
-                                Text(":", fontSize = 12.sp, color = Color.Gray)
-                                Text("$p2Min", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p2Color)
-                            }
-                        }
                     }
                 }
 
