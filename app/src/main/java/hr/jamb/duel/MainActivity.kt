@@ -152,6 +152,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     var showChartScreen by remember { mutableStateOf(false) }
     var selectedChartRange by remember { mutableStateOf(ChartRange.LAST_10) }
     var showLogsDialog by remember { mutableStateOf(false) }
+    var showRivalryCard by remember { mutableStateOf(false) }
 
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -480,14 +481,45 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 }
             }
 
+            // SKLOPIVA KARTICA ZA RIVALSTVO (zatvorena po defaultu da unos bude uvijek vidljiv)
             rivalryStats?.let { stats ->
-                RivalryCard(
-                    stats = stats,
-                    nameA = p1Name,
-                    nameB = p2Name,
-                    colorA = p1Color,
-                    colorB = p2Color
-                )
+                Surface(
+                    color = Color(0xFF1E293B),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showRivalryCard = !showRivalryCard }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Rivalstvo i forma: ${stats.currentStreakLabel}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF4ADE80)
+                        )
+                        Text(
+                            text = if (showRivalryCard) "Sakrij" else "Prikaži",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF38BDF8)
+                        )
+                    }
+                }
+                if (showRivalryCard) {
+                    RivalryCard(
+                        stats = stats,
+                        nameA = p1Name,
+                        nameB = p2Name,
+                        colorA = p1Color,
+                        colorB = p2Color
+                    )
+                }
             }
 
             Card(
