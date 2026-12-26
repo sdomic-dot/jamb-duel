@@ -347,6 +347,8 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     val p2Avg = if (filteredMatches.isNotEmpty()) p2Total / filteredMatches.size else 0
     val p1Max = filteredMatches.maxOfOrNull { it.p1Score } ?: 0
     val p2Max = filteredMatches.maxOfOrNull { it.p2Score } ?: 0
+    val p1Min = filteredMatches.minOfOrNull { it.p1Score } ?: 0
+    val p2Min = filteredMatches.minOfOrNull { it.p2Score } ?: 0
 
     val bestCombinedMatch = remember(filteredMatches) {
         filteredMatches.maxByOrNull { it.p1Score + it.p2Score }
@@ -478,8 +480,20 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             Text("$p1Avg  :  $p2Avg", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Najbolji rezultat:", fontSize = 12.sp, color = Color.LightGray)
-                            Text("$p1Max  :  $p2Max", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Najveći rezultat:", fontSize = 12.sp, color = Color.LightGray)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("$p1Max", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p1Color)
+                                Text(":", fontSize = 12.sp, color = Color.Gray)
+                                Text("$p2Max", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p2Color)
+                            }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Najmanji rezultat:", fontSize = 12.sp, color = Color.LightGray)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("$p1Min", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p1Color)
+                                Text(":", fontSize = 12.sp, color = Color.Gray)
+                                Text("$p2Min", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p2Color)
+                            }
                         }
                     }
                 }
@@ -705,7 +719,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Najveći zbroj:",
+                                        text = "Najveći zbroj partije:",
                                         fontSize = 12.sp,
                                         color = Color.LightGray
                                     )
@@ -715,6 +729,42 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFFFBBF24)
                                     )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Najveći rezultat (po igraču):",
+                                        fontSize = 12.sp,
+                                        color = Color.LightGray
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("$p1Max", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
+                                        Text(":", fontSize = 12.sp, color = Color.Gray)
+                                        Text("$p2Max", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p2Color)
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Najmanji rezultat (po igraču):",
+                                        fontSize = 12.sp,
+                                        color = Color.LightGray
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("$p1Min", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
+                                        Text(":", fontSize = 12.sp, color = Color.Gray)
+                                        Text("$p2Min", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p2Color)
+                                    }
                                 }
                             }
                         }
