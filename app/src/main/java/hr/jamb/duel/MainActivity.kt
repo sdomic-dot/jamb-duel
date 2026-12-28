@@ -424,7 +424,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     val minDiffValue = minDiffMatch?.let { kotlin.math.abs(it.p1Score - it.p2Score) } ?: 0
     val minDiffDetails = minDiffMatch?.let { m ->
         val d = runCatching { LocalDate.parse(m.dateIso).format(shortFormatter) }.getOrDefault(m.dateIso)
-        val diff = kotlin.math.abs(m.p1Score - it.p2Score)
+        val diff = kotlin.math.abs(m.p1Score - m.p2Score)
         val who = when {
             m.p1Score > m.p2Score -> p1Name
             m.p2Score > m.p1Score -> p2Name
