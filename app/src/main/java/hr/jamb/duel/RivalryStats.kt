@@ -35,13 +35,7 @@ data class RivalryStats(
     val closeWinsA: Int,
     val closeWinsB: Int,
     val bigWinsA: Int,
-    val bigWinsB: Int,
-    val highScoreA: Int,
-    val highScoreB: Int,
-    val lowScoreA: Int,
-    val lowScoreB: Int,
-    val biggestWinDiff: Int,
-    val biggestWinOwner: String
+    val bigWinsB: Int
 )
 
 fun calculateRivalryStats(
@@ -71,23 +65,10 @@ fun calculateRivalryStats(
     var bigWinsA = 0
     var bigWinsB = 0
 
-    var highA = Int.MIN_VALUE
-    var highB = Int.MIN_VALUE
-    var lowA = Int.MAX_VALUE
-    var lowB = Int.MAX_VALUE
-
-    var biggestDiff = 0
-    var biggestDiffOwner = "-"
-
     for (m in sorted) {
         val scoreA = m.p1Score
         val scoreB = m.p2Score
         val diff = abs(scoreA - scoreB)
-
-        if (scoreA > highA) highA = scoreA
-        if (scoreB > highB) highB = scoreB
-        if (scoreA < lowA) lowA = scoreA
-        if (scoreB < lowB) lowB = scoreB
 
         when {
             scoreA > scoreB -> {
@@ -95,10 +76,6 @@ fun calculateRivalryStats(
                 diffsA.add(diff)
                 if (diff < 50) closeWinsA++
                 if (diff >= 200) bigWinsA++
-                if (diff > biggestDiff) {
-                    biggestDiff = diff
-                    biggestDiffOwner = nameA
-                }
                 if (curStreakOwner == nameA) curStreak++ else {
                     curStreakOwner = nameA
                     curStreak = 1
@@ -110,10 +87,6 @@ fun calculateRivalryStats(
                 diffsB.add(diff)
                 if (diff < 50) closeWinsB++
                 if (diff >= 200) bigWinsB++
-                if (diff > biggestDiff) {
-                    biggestDiff = diff
-                    biggestDiffOwner = nameB
-                }
                 if (curStreakOwner == nameB) curStreak++ else {
                     curStreakOwner = nameB
                     curStreak = 1
@@ -147,13 +120,7 @@ fun calculateRivalryStats(
         closeWinsA = closeWinsA,
         closeWinsB = closeWinsB,
         bigWinsA = bigWinsA,
-        bigWinsB = bigWinsB,
-        highScoreA = highA,
-        highScoreB = highB,
-        lowScoreA = lowA,
-        lowScoreB = lowB,
-        biggestWinDiff = biggestDiff,
-        biggestWinOwner = biggestDiffOwner
+        bigWinsB = bigWinsB
     )
 }
 
@@ -194,15 +161,6 @@ fun RivalryCard(
             StatCompareRow("Prosjek razlike (pobj.)", "+${stats.avgDiffWhenAWin}", "+${stats.avgDiffWhenBWin}", colorA, colorB)
             StatCompareRow("Tijesne (< 50)", "${stats.closeWinsA}", "${stats.closeWinsB}", colorA, colorB)
             StatCompareRow("Uvjerljive (200+)", "${stats.bigWinsA}", "${stats.bigWinsB}", colorA, colorB)
-            StatCompareRow("Najmanji zbroj", "${stats.lowScoreA}", "${stats.lowScoreB}", colorA, colorB)
-
-            HorizontalDivider(color = Color(0xFF334155))
-
-            Text(
-                text = "Najveća razlika u partiji: +${stats.biggestWinDiff} (${stats.biggestWinOwner})",
-                fontSize = 12.sp,
-                color = Color.LightGray
-            )
         }
     }
 }
