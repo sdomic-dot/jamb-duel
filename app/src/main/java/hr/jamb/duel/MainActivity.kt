@@ -432,6 +432,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .background(Color(0xFF0F172A))
         ) {
             Column(
                 modifier = Modifier
@@ -654,6 +655,15 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 }
             }
 
+            if (showRivalryCard) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xCC0F172A))
+                        .clickable { showRivalryCard = false }
+                )
+            }
+
             rivalryStats?.let { stats ->
                 Column(
                     modifier = Modifier
@@ -701,10 +711,11 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                         Surface(
                             color = Color(0xFF1E293B),
                             shape = RoundedCornerShape(12.dp),
-                            shadowElevation = 10.dp,
+                            shadowElevation = 12.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 560.dp)
+                                .heightIn(max = 600.dp)
+                                .clickable(enabled = false) {}
                         ) {
                             Column(
                                 modifier = Modifier
@@ -730,11 +741,11 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Ukupno bodova:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
+                                    Text("Ukupno bodova:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false)
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("$p1Total", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
-                                        Text(":", fontSize = 12.sp, color = Color.Gray)
-                                        Text("$p2Total", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p2Color)
+                                        Text("$p1Total", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p1Color)
+                                        Text(":", fontSize = 11.sp, color = Color.Gray)
+                                        Text("$p2Total", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p2Color)
                                     }
                                 }
                                 Row(
@@ -744,11 +755,11 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Prosjek po partiji:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
+                                    Text("Prosjek po partiji:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false)
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("$p1Avg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
-                                        Text(":", fontSize = 12.sp, color = Color.Gray)
-                                        Text("$p2Avg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p2Color)
+                                        Text("$p1Avg", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p1Color)
+                                        Text(":", fontSize = 11.sp, color = Color.Gray)
+                                        Text("$p2Avg", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p2Color)
                                     }
                                 }
                                 Row(
@@ -758,11 +769,11 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Najveći rezultat:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
+                                    Text("Najveći rezultat:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false)
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("$p1Max", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
-                                        Text(":", fontSize = 12.sp, color = Color.Gray)
-                                        Text("$p2Max", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p2Color)
+                                        Text("$p1Max", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p1Color)
+                                        Text(":", fontSize = 11.sp, color = Color.Gray)
+                                        Text("$p2Max", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p2Color)
                                     }
                                 }
                                 Row(
@@ -772,11 +783,11 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Najmanji rezultat:", fontSize = 12.sp, color = Color.LightGray, modifier = Modifier.weight(1f))
+                                    Text("Najmanji rezultat:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false)
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("$p1Min", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p1Color)
-                                        Text(":", fontSize = 12.sp, color = Color.Gray)
-                                        Text("$p2Min", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p2Color)
+                                        Text("$p1Min", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p1Color)
+                                        Text(":", fontSize = 11.sp, color = Color.Gray)
+                                        Text("$p2Min", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = p2Color)
                                     }
                                 }
                                 HorizontalDivider(
@@ -791,17 +802,23 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Najveći zbroj partije:",
-                                        fontSize = 12.sp,
+                                        text = "Najmanji zbroj:",
+                                        fontSize = 11.sp,
                                         color = Color.LightGray,
-                                        modifier = Modifier.weight(1f)
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(end = 8.dp)
                                     )
                                     Text(
-                                        text = maxCombinedDetails,
-                                        fontSize = 12.sp,
+                                        text = minCombinedDetails,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFFBBF24),
-                                        textAlign = TextAlign.End
+                                        color = Color(0xFF38BDF8),
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                                 Row(
@@ -812,17 +829,23 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Najmanji zbroj partije:",
-                                        fontSize = 12.sp,
+                                        text = "Najveći zbroj:",
+                                        fontSize = 11.sp,
                                         color = Color.LightGray,
-                                        modifier = Modifier.weight(1f)
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(end = 8.dp)
                                     )
                                     Text(
-                                        text = minCombinedDetails,
-                                        fontSize = 12.sp,
+                                        text = maxCombinedDetails,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF38BDF8),
-                                        textAlign = TextAlign.End
+                                        color = Color(0xFFFBBF24),
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                                 Row(
@@ -834,16 +857,22 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                 ) {
                                     Text(
                                         text = "Najmanja razlika:",
-                                        fontSize = 12.sp,
+                                        fontSize = 11.sp,
                                         color = Color.LightGray,
-                                        modifier = Modifier.weight(1f)
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(end = 8.dp)
                                     )
                                     Text(
                                         text = minDiffDetails,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF4ADE80),
-                                        textAlign = TextAlign.End
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
