@@ -102,6 +102,13 @@ enum class ChartRange(val count: Int, val label: String) {
     LAST_100(100, "Zadnjih 100")
 }
 
+enum class SortColumn {
+    DATE,
+    P1,
+    P2,
+    DIFF
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -161,6 +168,9 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     var p2Input by remember { mutableStateOf("") }
 
     var selectedPeriod by remember { mutableStateOf(StatsPeriod.ALL) }
+    var sortColumn by remember { mutableStateOf(SortColumn.DATE) }
+    var sortAscending by remember { mutableStateOf(false) }
+
     var showEditNamesDialog by remember { mutableStateOf(false) }
     var showRoomDialog by remember { mutableStateOf(false) }
     var matchToDelete by remember { mutableStateOf<JambMatch?>(null) }
@@ -168,6 +178,20 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     val displayFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy.") }
     val shortFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yy.") }
     val logTimestampFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy. HH:mm") }
+
+    fun toggleSort(column: SortColumn) {
+        if (sortColumn == column) {
+            sortAscending = !sortAscending
+        } else {
+            sortColumn = column
+            sortAscending = false
+        }
+    }
+
+    fun sortArrow(column: SortColumn): String {
+        if (sortColumn != column) return ""
+        return if (sortAscending) " ↑" else " ↓"
+    }
 
     fun matchesCollection(code: String) =
         db.collection("rooms").document(code).collection("matches")
@@ -338,6 +362,16 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 StatsPeriod.ALL -> true
             }
         }
+    }
+
+    val sortedMatches = remember(filteredMatches, sortColumn, sortAscending) {
+        val comparator: Comparator<JambMatch> = when (sortColumn) {
+            SortColumn.DATE -> compareBy<JambMatch> { it.dateIso }.thenBy { it.id }
+            SortColumn.P1 -> compareBy<JambMatch> { it.p1Score }.thenByDescending { it.dateIso }
+            SortColumn.P2 -> compareBy<JambMatch> { it.p2Score }.thenByDescending { it.dateIso }
+            SortColumn.DIFF -> compareBy<JambMatch> { kotlin.math.abs(it.p1Score - it.p2Score) }.thenByDescending { it.dateIso }
+        }
+        if (sortAscending) filteredMatches.sortedWith(comparator) else filteredMatches.sortedWith(comparator.reversed())
     }
 
     val p1Wins = filteredMatches.count { it.p1Score > it.p2Score }
@@ -640,10 +674,53 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Datum", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(p1Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p1Color)
-                    Text(p2Name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, color = p2Color)
-                    Text("Razlika", modifier = Modifier.weight(0.9f), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.End)
+                    Text(
+                        text = "Datum${sortArrow(SortColumn.DATE)}",
+                        modifier = Modifier
+                            .weight(1.2f)
+                            .clickable { toggleSort(SortColumn.DATE) },
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = if (sortColumn == SortColumn.DATE) Color(0xFF4ADE80) else Color.White,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "$p1Name${sortArrow(SortColumn.P1)}",
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { toggleSort(SortColumn.P1) },
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        color = p1Color,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "$p2Name${sortArrow(SortColumn.P2)}",
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { toggleSort(SortColumn.P2) },
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        color = p2Color,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "Razlika${sortArrow(SortColumn.DIFF)}",
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .clickable { toggleSort(SortColumn.DIFF) },
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.End,
+                        color = if (sortColumn == SortColumn.DIFF) Color(0xFF4ADE80) else Color.White,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                     Spacer(modifier = Modifier.width(32.dp))
                 }
 
@@ -651,7 +728,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(filteredMatches, key = { it.id }) { match ->
+                    items(sortedMatches, key = { it.id }) { match ->
                         val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
                         val p1Won = match.p1Score > match.p2Score
                         val p2Won = match.p2Score > match.p1Score
