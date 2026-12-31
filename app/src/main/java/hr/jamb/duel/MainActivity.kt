@@ -1166,4 +1166,213 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             confirmButton = {
                 TextButton(onClick = {
                     if (pinAttempt.trim() == deletePin) {
-                        deleteMatchWithLog(target,
+                        deleteMatchWithLog(target, selectedDeleter)
+                        matchToDelete = null
+                    } else {
+                        pinError = true
+                    }
+                }) { Text("Obriši", color = Color(0xFFEF4444)) }
+            },
+            dismissButton = { TextButton(onClick = { matchToDelete = null }) { Text("Odustani") } }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TrendChartScreen(
+    matches: List<JambMatch>,
+    p1Name: String,
+    p2Name: String,
+    p1Color: Color,
+    p2Color: Color,
+    selectedRange: ChartRange,
+    onSelectRange: (ChartRange) -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val chartMatches = remember(matches, selectedRange) { matches.take(selectedRange.count).reversed() }
+    val shortFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.") }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Grafikon trenda", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Natrag", tint = Color.White)
+                    }
+                },
+                actions = {
+                    IconButton(onClick = {
+                        if (chartMatches.size >= 2) {
+                            exportAndShareChart(context, chartMatches, p1Name, p2Name, p1Color, p2Color, selectedRange.label)
+                        }
+                    }) {
+                        Icon(Icons.Default.Share, contentDescription = "Izvezi", tint = Color(0xFF4ADE80))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF1E293B), titleContentColor = Color.White)
+            )
+        }
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChartRange.entries.forEach { range ->
+                    FilterChip(
+                        selected = selectedRange == range,
+                        onClick = { onSelectRange(range) },
+                        label = { Text(range.label, fontSize = 12.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
+                if (chartMatches.size < 2) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Unesi barem 2 partije.", color = Color.LightGray) }
+                } else {
+                    val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
+                    val minVal = (((allScores.minOrNull() ?: 0) - 50).coerceAtLeast(0) / 50) * 50
+                    val maxVal = ((((allScores.maxOrNull() ?: 1000) + 50) / 50) + 1) * 50
+                    val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
+                    val firstDate = runCatching { LocalDate.parse(chartMatches.first().dateIso).format(shortFormatter) }.getOrDefault("")
+                    val lastDate = runCatching { LocalDate.parse(chartMatches.last().dateIso).format(shortFormatter) }.getOrDefault("")
+
+                    Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                            val w = size.width
+                            val h = size.height
+                            val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                            listOf(0f, 0.5f, 1f).forEach { r ->
+                                drawLine(Color(0xFF334155), Offset(0f, h * r), Offset(w, h * r), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+                            }
+                            val stepX = w / (chartMatches.size - 1).coerceAtLeast(1)
+                            val p1Path = Path()
+                            val p2Path = Path()
+                            chartMatches.forEachIndexed { idx, m ->
+                                val x = idx * stepX
+                                val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
+                                val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
+                                if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
+                            }
+                            drawPath(p1Path, p1Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(p2Path, p2Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(firstDate, fontSize = 11.sp, color = Color.Gray)
+                            Text(lastDate, fontSize = 11.sp, color = Color.Gray)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun exportAndShareChart(
+    context: Context,
+    chartMatches: List<JambMatch>,
+    p1Name: String,
+    p2Name: String,
+    p1Color: Color,
+    p2Color: Color,
+    rangeLabel: String
+) {
+    runCatching {
+        val width = 1200
+        val height = 800
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.parseColor("#0F172A"))
+
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 40f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        canvas.drawText("Jamb Duel — $rangeLabel ($p1Name vs $p2Name)", 70f, 100f, titlePaint)
+
+        val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
+        val minVal = (((allScores.minOrNull() ?: 0) - 50).coerceAtLeast(0) / 50) * 50
+        val maxVal = ((((allScores.maxOrNull() ?: 1000) + 50) / 50) + 1) * 50
+        val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
+
+        val chartLeft = 140f
+        val chartTop = 180f
+        val chartRight = width - 80f
+        val chartBottom = height - 100f
+        val chartW = chartRight - chartLeft
+        val chartH = chartBottom - chartTop
+        val stepX = chartW / (chartMatches.size - 1).coerceAtLeast(1)
+
+        val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#334155")
+            strokeWidth = 2f
+            style = Paint.Style.STROKE
+            pathEffect = DashPathEffect(floatArrayOf(14f, 14f), 0f)
+        }
+        listOf(0f, 0.5f, 1f).forEach { r ->
+            val y = chartTop + chartH * r
+            canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
+        }
+
+        val p1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
+        val p2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
+        val p1Path = android.graphics.Path()
+        val p2Path = android.graphics.Path()
+        chartMatches.forEachIndexed { idx, m ->
+            val x = chartLeft + idx * stepX
+            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
+            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
+            if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
+        }
+        canvas.drawPath(p1Path, p1Paint)
+        canvas.drawPath(p2Path, p2Paint)
+
+        val dir = File(context.cacheDir, "charts").apply { mkdirs() }
+        val file = File(dir, "jamb_duel_grafikon.png")
+        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Izvezi grafikon"))
+    }.onFailure {
+        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun saveMatches(list: List<JambMatch>): String {
+    val arr = JSONArray()
+    list.forEach { m ->
+        val obj = JSONObject()
+        obj.put("id", m.id)
+        obj.put("dateIso", m.dateIso)
+        obj.put("p1Score", m.p1Score)
+        obj.put("p2Score", m.p2Score)
+        arr.put(obj)
+    }
+    return arr.toString()
+}
+
+private fun loadMatches(json: String): List<JambMatch> {
+    val result = mutableListOf<JambMatch>()
+    runCatching {
+        val arr = JSONArray(json)
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            result.add(
+                JambMatch(
+                    id = obj.optString("id", UUID.randomUUID().toString()),
+                    dateIso = obj.getString("dateIso"),
+                    p1Score = obj.getInt("p1Score"),
+                    p2Score = obj.getInt("p2Score")
+                )
+            )
+        }
+    }
+    return result.sortedByDescending { it.dateIso }
+}
