@@ -426,7 +426,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$minCombinedScore ($who, ${m.p1Score}:${m.p2Score}, $d)"
+        "$minCombinedScore ($who,${m.p1Score}:${m.p2Score},$d)"
     } ?: "-"
 
     val maxDiffMatch = remember(filteredMatches) {
@@ -446,7 +446,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "+$diff ($who, ${m.p1Score}:${m.p2Score}, $d)"
+        "+$diff ($who,${m.p1Score}:${m.p2Score},$d)"
     } ?: "-"
 
     val minDiffMatch = remember(filteredMatches) {
@@ -467,7 +467,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$diff ($who, ${m.p1Score}:${m.p2Score}, $d)"
+        "$diff ($who,${m.p1Score}:${m.p2Score},$d)"
     } ?: "-"
 
     val rivalryStats = remember(filteredMatches, p1Name, p2Name) {
@@ -801,19 +801,19 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     HorizontalDivider(color = Color(0xFF334155))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Ukupno bodova:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Total : $p2Total", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("$p1Total :$p2Total", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Prosjek po partiji:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Avg : $p2Avg", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("$p1Avg :$p2Avg", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Najveći rezultat:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Max : $p2Max", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("$p1Max :$p2Max", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Najmanji rezultat:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Min : $p2Min", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("$p1Min :$p2Min", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     HorizontalDivider(color = Color(0xFF334155))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -999,7 +999,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             ) {
                                 Text("Obrisao: ${entry.deletedBy}", fontWeight = FontWeight.Bold, color = Color(0xFFF87171), fontSize = 13.sp)
                                 Text("Kada: ${entry.deletedAtFormatted}", color = Color.LightGray, fontSize = 12.sp)
-                                Text("Partija ($mDate): ${entry.p1Name} ${entry.p1Score} : ${entry.p2Score} ${entry.p2Name}", color = Color.White, fontSize = 13.sp)
+                                Text("Partija ($mDate): ${entry.p1Name}${entry.p1Score} : ${entry.p2Score}${entry.p2Name}", color = Color.White, fontSize = 13.sp)
                             }
                         }
                     }
@@ -1068,161 +1068,4 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     OutlinedTextField(value = tempP2, onValueChange = { tempP2 = it }, label = { Text("Stupac 2") }, singleLine = true)
                 }
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (tempP1.isNotBlank() && tempP2.isNotBlank()) {
-                        p1Name = tempP1.trim()
-                        p2Name = tempP2.trim()
-                        prefs.edit().putString("p1_name", p1Name).putString("p2_name", p2Name).apply()
-                        roomDoc(roomCode).set(mapOf("p1Name" to p1Name, "p2Name" to p2Name), SetOptions.merge())
-                    }
-                    showEditNamesDialog = false
-                }) { Text("Spremi") }
-            },
-            dismissButton = { TextButton(onClick = { showEditNamesDialog = false }) { Text("Odustani") } }
-        )
-    }
-
-    matchToDelete?.let { target ->
-        var selectedDeleter by remember { mutableStateOf(p2Name) }
-        var pinAttempt by remember { mutableStateOf("") }
-        var pinError by remember { mutableStateOf(false) }
-
-        AlertDialog(
-            onDismissRequest = { matchToDelete = null },
-            title = { Text("Brisanje partije (${target.p1Score} : ${target.p2Score})") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = selectedDeleter == p1Name, onClick = { selectedDeleter = p1Name }, label = { Text(p1Name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f))
-                        FilterChip(selected = selectedDeleter == p2Name, onClick = { selectedDeleter = p2Name }, label = { Text(p2Name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f))
-                    }
-                    OutlinedTextField(
-                        value = pinAttempt,
-                        onValueChange = { pinAttempt = it; pinError = false },
-                        label = { Text("Šifra") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        isError = pinError,
-                        singleLine = true
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (pinAttempt.trim() == deletePin) {
-                        deleteMatchWithLog(target, selectedDeleter)
-                        matchToDelete = null
-                    } else {
-                        pinError = true
-                    }
-                }) { Text("Obriši", color = Color(0xFFEF4444)) }
-            },
-            dismissButton = { TextButton(onClick = { matchToDelete = null }) { Text("Odustani") } }
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TrendChartScreen(
-    matches: List<JambMatch>,
-    p1Name: String,
-    p2Name: String,
-    p1Color: Color,
-    p2Color: Color,
-    selectedRange: ChartRange,
-    onSelectRange: (ChartRange) -> Unit,
-    onBack: () -> Unit
-) {
-    val context = LocalContext.current
-    val chartMatches = remember(matches, selectedRange) { matches.take(selectedRange.count).reversed() }
-    val shortFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.") }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Grafikon trenda", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Natrag", tint = Color.White)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        if (chartMatches.size >= 2) {
-                            exportAndShareChart(context, chartMatches, p1Name, p2Name, p1Color, p2Color, selectedRange.label)
-                        }
-                    }) {
-                        Icon(Icons.Default.Share, contentDescription = "Izvezi", tint = Color(0xFF4ADE80))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF1E293B), titleContentColor = Color.White)
-            )
-        }
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ChartRange.entries.forEach { range ->
-                    FilterChip(
-                        selected = selectedRange == range,
-                        onClick = { onSelectRange(range) },
-                        label = { Text(range.label, fontSize = 12.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
-                if (chartMatches.size < 2) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Unesi barem 2 partije.", color = Color.LightGray) }
-                } else {
-                    val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
-                    val minVal = (((allScores.minOrNull() ?: 0) - 50).coerceAtLeast(0) / 50) * 50
-                    val maxVal = ((((allScores.maxOrNull() ?: 1000) + 50) / 50) + 1) * 50
-                    val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
-                    val firstDate = runCatching { LocalDate.parse(chartMatches.first().dateIso).format(shortFormatter) }.getOrDefault("")
-                    val lastDate = runCatching { LocalDate.parse(chartMatches.last().dateIso).format(shortFormatter) }.getOrDefault("")
-
-                    Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                            val w = size.width
-                            val h = size.height
-                            val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                            listOf(0f, 0.5f, 1f).forEach { r ->
-                                drawLine(Color(0xFF334155), Offset(0f, h * r), Offset(w, h * r), strokeWidth = 1.dp.toPx(), pathEffect = dash)
-                            }
-                            val stepX = w / (chartMatches.size - 1).coerceAtLeast(1)
-                            val p1Path = Path()
-                            val p2Path = Path()
-                            chartMatches.forEachIndexed { idx, m ->
-                                val x = idx * stepX
-                                val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
-                                val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
-                                if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
-                            }
-                            drawPath(p1Path, p1Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                            drawPath(p2Path, p2Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                        }
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(firstDate, fontSize = 11.sp, color = Color.Gray)
-                            Text(lastDate, fontSize = 11.sp, color = Color.Gray)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun exportAndShareChart(
-    context: Context,
-    chartMatches: List<JambMatch>,
-    p1Name: String,
-    p2Name: String,
-    p1Color: Color,
-    p2Color: Color,
-    rangeLabel: String
-) {
-    runCatching {
-        val width = 1200
-        val height = 800
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.
+            confirmButton =
