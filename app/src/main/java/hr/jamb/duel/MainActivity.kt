@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -162,7 +163,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     var selectedChartRange by remember { mutableStateOf(ChartRange.LAST_10) }
     var showLogsDialog by remember { mutableStateOf(false) }
     var showRivalryDialog by remember { mutableStateOf(false) }
-    var showResultsCard by remember { mutableStateOf(true) }
+    var showResultsDialog by remember { mutableStateOf(false) }
 
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -460,7 +461,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     val minDiffValue = minDiffMatch?.let { abs(it.p1Score - it.p2Score) } ?: 0
     val minDiffDetails = minDiffMatch?.let { m ->
         val d = runCatching { LocalDate.parse(m.dateIso).format(shortFormatter) }.getOrDefault(m.dateIso)
-        val diff = abs(m.p1Score - m.p2Score)
+        val diff = abs(m.p1Score - it.p2Score)
         val who = when {
             m.p1Score > m.p2Score -> p1Name
             m.p2Score > m.p1Score -> p2Name
@@ -702,13 +703,165 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (showResultsCard) Modifier.weight(1f) else Modifier)
+                    .clickable { showResultsDialog = true }
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF334155))
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Datum${sortArrow(SortColumn.DATE)}",
+                        modifier = Modifier.weight(1.2f),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "$p1Name${sortArrow(SortColumn.P1)}",
+                        modifier = Modifier.weight(0.9f),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center,
+                        color = p1Color,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "$p2Name${sortArrow(SortColumn.P2)}",
+                        modifier = Modifier.weight(0.9f),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center,
+                        color = p2Color,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "Razlika${sortArrow(SortColumn.DIFF)}",
+                        modifier = Modifier.weight(1.1f),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.End,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Box(
+                        modifier = Modifier.width(32.dp),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        Text(
+                            text = "▼",
+                            fontSize = 12.sp,
+                            color = Color(0xFF38BDF8)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showRivalryDialog && rivalryStats != null) {
+        val stats = rivalryStats
+        val rivalryScrollState = rememberScrollState()
+        AlertDialog(
+            onDismissRequest = { showRivalryDialog = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .heightIn(max = 660.dp),
+            containerColor = Color(0xFF1E293B),
+            title = {
+                Text(
+                    "Rivalstvo i forma (${filteredMatches.size})",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color(0xFF4ADE80)
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rivalryScrollState),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    RivalryCard(
+                        stats = stats,
+                        nameA = p1Name,
+                        nameB = p2Name,
+                        colorA = p1Color,
+                        colorB = p2Color
+                    )
+                    HorizontalDivider(color = Color(0xFF334155))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Ukupno bodova:", fontSize = 13.sp, color = Color.LightGray)
+                        Text("$p1Total : $p2Total", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Prosjek po partiji:", fontSize = 13.sp, color = Color.LightGray)
+                        Text("$p1Avg : $p2Avg", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Najveći rezultat:", fontSize = 13.sp, color = Color.LightGray)
+                        Text("$p1Max : $p2Max", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Najmanji rezultat:", fontSize = 13.sp, color = Color.LightGray)
+                        Text("$p1Min : $p2Min", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    HorizontalDivider(color = Color(0xFF334155))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Najmanji zbroj:", fontSize = 13.sp, color = Color.LightGray)
+                        Text(minCombinedDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = minCombinedColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Najveći zbroj:", fontSize = 13.sp, color = Color.LightGray)
+                        Text(maxCombinedDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = maxCombinedColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Max razlika:", fontSize = 13.sp, color = Color.LightGray)
+                        Text(maxDiffDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = maxDiffColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Min razlika:", fontSize = 13.sp, color = Color.LightGray)
+                        Text(minDiffDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = minDiffColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRivalryDialog = false }) { Text("Zatvori ▲") }
+            }
+        )
+    }
+
+    if (showResultsDialog) {
+        AlertDialog(
+            onDismissRequest = { showResultsDialog = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .heightIn(max = 660.dp),
+            containerColor = Color(0xFF1E293B),
+            title = {
+                Text(
+                    "Partije (${sortedMatches.size})",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color(0xFF4ADE80)
+                )
+            },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFF334155))
+                            .background(Color(0xFF334155), RoundedCornerShape(8.dp))
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -759,144 +912,69 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             maxLines = 1,
                             softWrap = false
                         )
-                        Box(
-                            modifier = Modifier
-                                .width(32.dp)
-                                .clickable { showResultsCard = !showResultsCard },
-                            contentAlignment = Alignment.CenterEnd
-                        ) {
-                            Text(
-                                text = if (showResultsCard) "▲" else "▼",
-                                fontSize = 12.sp,
-                                color = Color(0xFF38BDF8)
-                            )
-                        }
+                        Spacer(modifier = Modifier.width(32.dp))
                     }
 
-                    if (showResultsCard) {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            contentPadding = PaddingValues(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            items(sortedMatches, key = { it.id }) { match ->
-                                val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
-                                val p1Won = match.p1Score > match.p2Score
-                                val p2Won = match.p2Score > match.p1Score
-                                val diff = abs(match.p1Score - match.p2Score)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 460.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        items(sortedMatches, key = { it.id }) { match ->
+                            val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
+                            val p1Won = match.p1Score > match.p2Score
+                            val p2Won = match.p2Score > match.p1Score
+                            val diff = abs(match.p1Score - match.p2Score)
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Color(0xFF0F172A), RoundedCornerShape(6.dp))
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(dateText, modifier = Modifier.weight(1.2f), fontSize = 13.sp, color = Color.LightGray)
-                                    Text(
-                                        text = "${match.p1Score}",
-                                        modifier = Modifier.weight(0.9f),
-                                        textAlign = TextAlign.Center,
-                                        fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
-                                        color = if (p1Won) p1Color else Color.White,
-                                        fontSize = 15.sp
-                                    )
-                                    Text(
-                                        text = "${match.p2Score}",
-                                        modifier = Modifier.weight(0.9f),
-                                        textAlign = TextAlign.Center,
-                                        fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
-                                        color = if (p2Won) p2Color else Color.White,
-                                        fontSize = 15.sp
-                                    )
-                                    Text(
-                                        text = if (diff == 0) "0" else "+$diff",
-                                        modifier = Modifier.weight(1.1f),
-                                        textAlign = TextAlign.End,
-                                        fontSize = 13.sp,
-                                        color = when {
-                                            p1Won -> p1Color
-                                            p2Won -> p2Color
-                                            else -> Color.Gray
-                                        }
-                                    )
-                                    IconButton(
-                                        onClick = { matchToDelete = match },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Obriši", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF0F172A), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(dateText, modifier = Modifier.weight(1.2f), fontSize = 13.sp, color = Color.LightGray)
+                                Text(
+                                    text = "${match.p1Score}",
+                                    modifier = Modifier.weight(0.9f),
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                    color = if (p1Won) p1Color else Color.White,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    text = "${match.p2Score}",
+                                    modifier = Modifier.weight(0.9f),
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                    color = if (p2Won) p2Color else Color.White,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    text = if (diff == 0) "0" else "+$diff",
+                                    modifier = Modifier.weight(1.1f),
+                                    textAlign = TextAlign.End,
+                                    fontSize = 13.sp,
+                                    color = when {
+                                        p1Won -> p1Color
+                                        p2Won -> p2Color
+                                        else -> Color.Gray
                                     }
+                                )
+                                IconButton(
+                                    onClick = { matchToDelete = match },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Obriši", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
-    }
-
-    if (showRivalryDialog && rivalryStats != null) {
-        val stats = rivalryStats
-        val rivalryScrollState = rememberScrollState()
-        AlertDialog(
-            onDismissRequest = { showRivalryDialog = false },
-            containerColor = Color(0xFF1E293B),
-            title = { Text("Rivalstvo i forma", fontWeight = FontWeight.Bold, color = Color(0xFF4ADE80)) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rivalryScrollState),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    RivalryCard(
-                        stats = stats,
-                        nameA = p1Name,
-                        nameB = p2Name,
-                        colorA = p1Color,
-                        colorB = p2Color
-                    )
-                    HorizontalDivider(color = Color(0xFF334155))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Ukupno bodova:", fontSize = 12.sp, color = Color.LightGray)
-                        Text("$p1Total : $p2Total", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Prosjek po partiji:", fontSize = 12.sp, color = Color.LightGray)
-                        Text("$p1Avg : $p2Avg", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najveći rezultat:", fontSize = 12.sp, color = Color.LightGray)
-                        Text("$p1Max : $p2Max", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najmanji rezultat:", fontSize = 12.sp, color = Color.LightGray)
-                        Text("$p1Min : $p2Min", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    HorizontalDivider(color = Color(0xFF334155))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najmanji zbroj:", fontSize = 12.sp, color = Color.LightGray)
-                        Text(minCombinedDetails, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = minCombinedColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najveći zbroj:", fontSize = 12.sp, color = Color.LightGray)
-                        Text(maxCombinedDetails, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = maxCombinedColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Max razlika:", fontSize = 12.sp, color = Color.LightGray)
-                        Text(maxDiffDetails, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = maxDiffColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Min razlika:", fontSize = 12.sp, color = Color.LightGray)
-                        Text(minDiffDetails, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = minDiffColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    }
-                }
             },
             confirmButton = {
-                TextButton(onClick = { showRivalryDialog = false }) { Text("Zatvori ▲") }
+                TextButton(onClick = { showResultsDialog = false }) { Text("Zatvori ▲") }
             }
         )
     }
