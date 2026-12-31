@@ -1119,3 +1119,51 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             onDismissRequest = { showEditNamesDialog = false },
             title = { Text("Uredi imena stupaca") },
             text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = tempP1, onValueChange = { tempP1 = it }, label = { Text("Stupac 1") }, singleLine = true)
+                    OutlinedTextField(value = tempP2, onValueChange = { tempP2 = it }, label = { Text("Stupac 2") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (tempP1.isNotBlank() && tempP2.isNotBlank()) {
+                        p1Name = tempP1.trim()
+                        p2Name = tempP2.trim()
+                        prefs.edit().putString("p1_name", p1Name).putString("p2_name", p2Name).apply()
+                        roomDoc(roomCode).set(mapOf("p1Name" to p1Name, "p2Name" to p2Name), SetOptions.merge())
+                    }
+                    showEditNamesDialog = false
+                }) { Text("Spremi") }
+            },
+            dismissButton = { TextButton(onClick = { showEditNamesDialog = false }) { Text("Odustani") } }
+        )
+    }
+
+    matchToDelete?.let { target ->
+        var selectedDeleter by remember { mutableStateOf(p2Name) }
+        var pinAttempt by remember { mutableStateOf("") }
+        var pinError by remember { mutableStateOf(false) }
+
+        AlertDialog(
+            onDismissRequest = { matchToDelete = null },
+            title = { Text("Brisanje partije (${target.p1Score} : ${target.p2Score})") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = selectedDeleter == p1Name, onClick = { selectedDeleter = p1Name }, label = { Text(p1Name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f))
+                        FilterChip(selected = selectedDeleter == p2Name, onClick = { selectedDeleter = p2Name }, label = { Text(p2Name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f))
+                    }
+                    OutlinedTextField(
+                        value = pinAttempt,
+                        onValueChange = { pinAttempt = it; pinError = false },
+                        label = { Text("Šifra") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = pinError,
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (pinAttempt.trim() == deletePin) {
+                        deleteMatchWithLog(target,
