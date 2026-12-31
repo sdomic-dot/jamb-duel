@@ -808,15 +808,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 }
             }
 
-            if (showRivalryCard) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0xCC0F172A))
-                        .clickable { showRivalryCard = false }
-                )
-            }
-
             rivalryStats?.let { stats ->
                 Column(
                     modifier = Modifier
@@ -859,7 +850,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     }
 
                     if (showRivalryCard) {
-                        BackHandler { showRivalryCard = false }
                         val rivalryScrollState = rememberScrollState()
                         Surface(
                             color = Color(0xFF1E293B),
@@ -868,7 +858,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(max = 600.dp)
-                                .clickable(enabled = false) {}
                         ) {
                             Column(
                                 modifier = Modifier
