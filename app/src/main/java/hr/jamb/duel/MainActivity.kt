@@ -667,61 +667,66 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF334155), RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "Datum${sortArrow(SortColumn.DATE)}",
+                    Row(
                         modifier = Modifier
-                            .weight(1.2f)
-                            .clickable { toggleSort(SortColumn.DATE) },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = if (sortColumn == SortColumn.DATE) Color(0xFF4ADE80) else Color.White,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Text(
-                        text = "$p1Name${sortArrow(SortColumn.P1)}",
-                        modifier = Modifier
-                            .weight(0.9f)
-                            .clickable { toggleSort(SortColumn.P1) },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        color = p1Color,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Text(
-                        text = "$p2Name${sortArrow(SortColumn.P2)}",
-                        modifier = Modifier
-                            .weight(0.9f)
-                            .clickable { toggleSort(SortColumn.P2) },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        color = p2Color,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Text(
-                        text = "Razlika${sortArrow(SortColumn.DIFF)}",
-                        modifier = Modifier
-                            .weight(1.1f)
-                            .clickable { toggleSort(SortColumn.DIFF) },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.End,
-                        color = if (sortColumn == SortColumn.DIFF) Color(0xFF4ADE80) else Color.White,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Spacer(modifier = Modifier.width(32.dp))
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Datum${sortArrow(SortColumn.DATE)}",
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .clickable { toggleSort(SortColumn.DATE) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (sortColumn == SortColumn.DATE) Color(0xFF4ADE80) else Color.White,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = "$p1Name${sortArrow(SortColumn.P1)}",
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .clickable { toggleSort(SortColumn.P1) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            color = p1Color,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = "$p2Name${sortArrow(SortColumn.P2)}",
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .clickable { toggleSort(SortColumn.P2) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            color = p2Color,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = "Razlika${sortArrow(SortColumn.DIFF)}",
+                            modifier = Modifier
+                                .weight(1.1f)
+                                .clickable { toggleSort(SortColumn.DIFF) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.End,
+                            color = if (sortColumn == SortColumn.DIFF) Color(0xFF4ADE80) else Color.White,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Spacer(modifier = Modifier.width(32.dp))
+                    }
                 }
 
                 LazyColumn(
