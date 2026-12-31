@@ -91,6 +91,18 @@ data class DeletionLogEntry(
     val p2Score: Int
 )
 
+data class RivalryStats(
+    val currentStreakLabel: String,
+    val last5Label: String,
+    val last5P1Wins: Int,
+    val last5P2Wins: Int,
+    val avgDiff: Int,
+    val closeP1Wins: Int,
+    val closeP2Wins: Int,
+    val blowoutsP1Wins: Int,
+    val blowoutsP2Wins: Int
+)
+
 enum class StatsPeriod(val label: String) {
     WEEK("Tjedan"),
     MONTH("Mjesec"),
@@ -406,7 +418,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$maxCombinedScore · $who (${m.p1Score}:${m.p2Score}) ·$d"
+        "$maxCombinedScore · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val lowestCombinedMatch = remember(filteredMatches) {
@@ -426,7 +438,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$minCombinedScore · $who (${m.p1Score}:${m.p2Score}) ·$d"
+        "$minCombinedScore · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val maxDiffMatch = remember(filteredMatches) {
@@ -446,7 +458,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "+$diff · $who (${m.p1Score}:${m.p2Score}) ·$d"
+        "+$diff · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val minDiffMatch = remember(filteredMatches) {
@@ -467,7 +479,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$diff · $who (${m.p1Score}:${m.p2Score}) ·$d"
+        "$diff · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val rivalryStats = remember(filteredMatches, p1Name, p2Name) {
@@ -492,4 +504,612 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 ),
                 actions = {
                     IconButton(onClick = { showLogsDialog = true }) {
-                        Icon(Icons.Default.History, contentDescription = "Log", tint = Color(0xFFF8717
+                        Icon(Icons.Default.History, contentDescription = "Log", tint = Color(0xFFF87171))
+                    }
+                    IconButton(onClick = { showRoomDialog = true }) {
+                        Icon(Icons.Default.CloudSync, contentDescription = "Sinkronizacija", tint = Color(0xFF4ADE80))
+                    }
+                    IconButton(onClick = { showChartScreen = true }) {
+                        Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = "Grafikon", tint = Color(0xFFFBBF24))
+                    }
+                    IconButton(onClick = {
+                        val sb = StringBuilder()
+                        sb.appendLine("Datum\t$p1Name\t$p2Name\tRazlika")
+                        matches.forEach { m ->
+                            val d = runCatching { LocalDate.parse(m.dateIso).format(displayFormatter) }.getOrDefault(m.dateIso)
+                            val diff = m.p1Score - m.p2Score
+                            sb.appendLine("$d\t${m.p1Score}\t${m.p2Score}\t$diff")
+                        }
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Jamb Rezultati", sb.toString()))
+                        Toast.makeText(context, "Tablica kopirana", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Kopiraj", tint = Color(0xFF38BDF8))
+                    }
+                    IconButton(onClick = { showEditNamesDialog = true }) {
+                        Icon(Icons.Default.Edit, contentDescription = "Imena", tint = Color(0xFF4ADE80))
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .background(Color(0xFF0F172A))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            rivalryStats?.let { stats ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showRivalryDialog = true }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Rivalstvo i forma · ${stats.currentStreakLabel} · Zbroj: $minCombinedScore–$maxCombinedScore · Min razlika: $minDiffValue",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF4ADE80),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "▼",
+                            fontSize = 12.sp,
+                            color = Color(0xFF38BDF8)
+                        )
+                    }
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showResultsDialog = true }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Partije (${sortedMatches.size}) · $latestMatchSummary",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF4ADE80),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "▼",
+                        fontSize = 12.sp,
+                        color = Color(0xFF38BDF8)
+                    )
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        StatsPeriod.entries.forEach { period ->
+                            FilterChip(
+                                selected = selectedPeriod == period,
+                                onClick = { selectedPeriod = period },
+                                label = {
+                                    Text(
+                                        text = period.label,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Visible,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(p1Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p1Color)
+                            Text("$p1Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
+                            Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("PARTIJA: ${filteredMatches.size}", fontSize = 11.sp, color = Color.LightGray)
+                            Text("VS", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF4ADE80))
+                            if (draws > 0) {
+                                Text("Neriješeno: $draws", fontSize = 11.sp, color = Color.Gray)
+                            }
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(p2Name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = p2Color)
+                            Text("$p2Wins", fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
+                            Text("pobjeda", fontSize = 11.sp, color = Color.Gray)
+                        }
+                    }
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showDatePicker = true }
+                            .background(Color(0xFF0F172A), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.DateRange, contentDescription = "Datum", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                            Text(
+                                text = "Datum: ${selectedDate.format(displayFormatter)}",
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Text(
+                            text = "Promijeni",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF38BDF8),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = p1Input,
+                            onValueChange = { if (it.length <= 5) p1Input = it.filter { c -> c.isDigit() } },
+                            label = { Text(p1Name, maxLines = 1, color = p1Color) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = p2Input,
+                            onValueChange = { if (it.length <= 5) p2Input = it.filter { c -> c.isDigit() } },
+                            label = { Text(p2Name, maxLines = 1, color = p2Color) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                val s1 = p1Input.toIntOrNull()
+                                val s2 = p2Input.toIntOrNull()
+                                if (s1 != null && s2 != null) {
+                                    addMatchToCloud(
+                                        JambMatch(
+                                            dateIso = selectedDate.toString(),
+                                            p1Score = s1,
+                                            p2Score = s2
+                                        )
+                                    )
+                                    p1Input = ""
+                                    p2Input = ""
+                                } else {
+                                    Toast.makeText(context, "Upiši oba rezultata", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.height(56.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Dodaj")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showRivalryDialog && rivalryStats != null) {
+        val stats = rivalryStats
+        val rivalryScrollState = rememberScrollState()
+        AlertDialog(
+            onDismissRequest = { showRivalryDialog = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .heightIn(max = 680.dp),
+            containerColor = Color(0xFF1E293B),
+            title = {
+                Text(
+                    "Rivalstvo i forma (${filteredMatches.size})",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color(0xFF4ADE80)
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rivalryScrollState),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    RivalryCard(
+                        stats = stats,
+                        nameA = p1Name,
+                        nameB = p2Name,
+                        colorA = p1Color,
+                        colorB = p2Color
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF0F172A), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        StatSummaryRow("Ukupno bodova", "$p1Total : $p2Total")
+                        StatSummaryRow("Prosjek po partiji", "$p1Avg : $p2Avg")
+                        StatSummaryRow("Najveći rezultat", "$p1Max : $p2Max")
+                        StatSummaryRow("Najmanji rezultat", "$p1Min : $p2Min")
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF0F172A), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        StatDetailRow("Najmanji zbroj", minCombinedDetails, minCombinedColor)
+                        StatDetailRow("Najveći zbroj", maxCombinedDetails, maxCombinedColor)
+                        StatDetailRow("Max razlika", maxDiffDetails, maxDiffColor)
+                        StatDetailRow("Min razlika", minDiffDetails, minDiffColor)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRivalryDialog = false }) { Text("Zatvori ▲") }
+            }
+        )
+    }
+
+    if (showResultsDialog) {
+        AlertDialog(
+            onDismissRequest = { showResultsDialog = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .heightIn(max = 660.dp),
+            containerColor = Color(0xFF1E293B),
+            title = {
+                Text(
+                    "Partije (${sortedMatches.size})",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = Color(0xFF4ADE80)
+                )
+            },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF334155), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Datum${sortArrow(SortColumn.DATE)}",
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .clickable { toggleSort(SortColumn.DATE) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (sortColumn == SortColumn.DATE) Color(0xFF4ADE80) else Color.White,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = "$p1Name${sortArrow(SortColumn.P1)}",
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .clickable { toggleSort(SortColumn.P1) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            color = p1Color,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = "$p2Name${sortArrow(SortColumn.P2)}",
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .clickable { toggleSort(SortColumn.P2) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            color = p2Color,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Text(
+                            text = "Razlika${sortArrow(SortColumn.DIFF)}",
+                            modifier = Modifier
+                                .weight(1.1f)
+                                .clickable { toggleSort(SortColumn.DIFF) },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.End,
+                            color = if (sortColumn == SortColumn.DIFF) Color(0xFF4ADE80) else Color.White,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Spacer(modifier = Modifier.width(32.dp))
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 460.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        items(sortedMatches, key = { it.id }) { match ->
+                            val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
+                            val p1Won = match.p1Score > match.p2Score
+                            val p2Won = match.p2Score > match.p1Score
+                            val diff = abs(match.p1Score - match.p2Score)
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF0F172A), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(dateText, modifier = Modifier.weight(1.2f), fontSize = 13.sp, color = Color.LightGray)
+                                Text(
+                                    text = "${match.p1Score}",
+                                    modifier = Modifier.weight(0.9f),
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                    color = if (p1Won) p1Color else Color.White,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    text = "${match.p2Score}",
+                                    modifier = Modifier.weight(0.9f),
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                    color = if (p2Won) p2Color else Color.White,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    text = if (diff == 0) "0" else "+$diff",
+                                    modifier = Modifier.weight(1.1f),
+                                    textAlign = TextAlign.End,
+                                    fontSize = 13.sp,
+                                    color = when {
+                                        p1Won -> p1Color
+                                        p2Won -> p2Color
+                                        else -> Color.Gray
+                                    }
+                                )
+                                IconButton(
+                                    onClick = { matchToDelete = match },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Obriši", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showResultsDialog = false }) { Text("Zatvori ▲") }
+            }
+        )
+    }
+
+    if (showLogsDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogsDialog = false },
+            title = { Text("Zapisnik brisanja (${deletionLogs.size})") },
+            text = {
+                if (deletionLogs.isEmpty()) {
+                    Text("Nema obrisanih partija u zapisniku.", color = Color.LightGray, fontSize = 14.sp)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(deletionLogs, key = { it.id }) { entry ->
+                            val mDate = runCatching { LocalDate.parse(entry.matchDateIso).format(displayFormatter) }.getOrDefault(entry.matchDateIso)
+                            Column(
+                                modifier = Modifier.fillMaxWidth().background(Color(0xFF0F172A), RoundedCornerShape(8.dp)).padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text("Obrisao: ${entry.deletedBy}", fontWeight = FontWeight.Bold, color = Color(0xFFF87171), fontSize = 13.sp)
+                                Text("Kada: ${entry.deletedAtFormatted}", color = Color.LightGray, fontSize = 12.sp)
+                                Text("Partija ($mDate): ${entry.p1Name} ${entry.p1Score} : ${entry.p2Score} ${entry.p2Name}", color = Color.White, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showLogsDialog = false }) { Text("Zatvori") } }
+        )
+    }
+
+    if (showRoomDialog) {
+        var tempCode by remember { mutableStateOf(roomCode) }
+        var tempPin by remember { mutableStateOf(deletePin) }
+        AlertDialog(
+            onDismissRequest = { showRoomDialog = false },
+            title = { Text("Sinkronizacija i šifra") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(value = tempCode, onValueChange = { tempCode = it.lowercase(Locale.ROOT).replace(" ", "-") }, label = { Text("Kod sobe") }, singleLine = true)
+                    OutlinedTextField(value = tempPin, onValueChange = { if (it.length <= 12) tempPin = it.trim() }, label = { Text("Šifra za brisanje") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val cleanedCode = tempCode.trim()
+                    val cleanedPin = tempPin.trim()
+                    if (cleanedCode.isNotBlank() && cleanedPin.length >= 3) {
+                        roomCode = cleanedCode
+                        deletePin = cleanedPin
+                        prefs.edit().putString("room_code", cleanedCode).putString("delete_pin", cleanedPin).apply()
+                        roomDoc(cleanedCode).set(mapOf("deletePin" to cleanedPin), SetOptions.merge())
+                        showRoomDialog = false
+                    }
+                }) { Text("Spremi") }
+            },
+            dismissButton = { TextButton(onClick = { showRoomDialog = false }) { Text("Odustani") } }
+        )
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDate.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        selectedDate = Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate()
+                    }
+                    showDatePicker = false
+                }) { Text("Odaberi") }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Odustani") } }
+        ) { DatePicker(state = datePickerState) }
+    }
+
+    if (showEditNamesDialog) {
+        var tempP1 by remember { mutableStateOf(p1Name) }
+        var tempP2 by remember { mutableStateOf(p2Name) }
+        AlertDialog(
+            onDismissRequest = { showEditNamesDialog = false },
+            title = { Text("Uredi imena stupaca") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = tempP1, onValueChange = { tempP1 = it }, label = { Text("Stupac 1") }, singleLine = true)
+                    OutlinedTextField(value = tempP2, onValueChange = { tempP2 = it }, label = { Text("Stupac 2") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (tempP1.isNotBlank() && tempP2.isNotBlank()) {
+                        p1Name = tempP1.trim()
+                        p2Name = tempP2.trim()
+                        prefs.edit().putString("p1_name", p1Name).putString("p2_name", p2Name).apply()
+                        roomDoc(roomCode).set(mapOf("p1Name" to p1Name, "p2Name" to p2Name), SetOptions.merge())
+                    }
+                    showEditNamesDialog = false
+                }) { Text("Spremi") }
+            },
+            dismissButton = { TextButton(onClick = { showEditNamesDialog = false }) { Text("Odustani") } }
+        )
+    }
+
+    matchToDelete?.let { target ->
+        var selectedDeleter by remember { mutableStateOf(p2Name) }
+        var pinAttempt by remember { mutableStateOf("") }
+        var pinError by remember { mutableStateOf(false) }
+
+        AlertDialog(
+            onDismissRequest = { matchToDelete = null },
+            title = { Text("Brisanje partije (${target.p1Score} :${target.p2Score})") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = selectedDeleter == p1Name, onClick = { selectedDeleter = p1Name }, label = { Text(p1Name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f))
+                        FilterChip(selected = selectedDeleter == p2Name, onClick = { selectedDeleter = p2Name }, label = { Text(p2Name, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f))
+                    }
+                    OutlinedTextField(
+                        value = pinAttempt,
+                        onValueChange = { pinAttempt = it; pinError = false },
+                        label = { Text("Šifra") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = pinError,
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (pinAttempt.trim() == deletePin) {
+                        deleteMatchWithLog(target, selectedDeleter)
+                        matchToDelete = null
+                    } else {
+                        pinError = true
+                    }
+                }) { Text("Obriši", color = Color(0xFFEF4444)) }
+            },
+            dismissButton = { TextButton(onClick = { matchToDelete = null }) { Text("Odustani") } }
+        )
+    }
+}
+
+@Composable
+private fun RivalryCard(
+    stats: RivalryStats,
+    nameA: String,
+    nameB: String,
+    colorA: Color,
+    colorB: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF0F172A), RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 10
