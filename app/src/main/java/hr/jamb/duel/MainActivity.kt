@@ -474,6 +474,14 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         calculateRivalryStats(filteredMatches, nameA = p1Name, nameB = p2Name)
     }
 
+    val latestMatchSummary = remember(sortedMatches, p1Name, p2Name, shortFormatter) {
+        val last = sortedMatches.firstOrNull() ?: return@remember "Nema unesenih partija"
+        val d = runCatching { LocalDate.parse(last.dateIso).format(shortFormatter) }.getOrDefault(last.dateIso)
+        val diff = abs(last.p1Score - last.p2Score)
+        val diffText = if (diff == 0) "0" else "+$diff"
+        "Zadnja: $d · ${last.p1Score}:${last.p2Score} ($diffText)"
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -552,6 +560,38 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                             color = Color(0xFF38BDF8)
                         )
                     }
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showResultsDialog = true }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Partije (${sortedMatches.size}) · $latestMatchSummary",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF4ADE80),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "▼",
+                        fontSize = 12.sp,
+                        color = Color(0xFF38BDF8)
+                    )
                 }
             }
 
@@ -694,72 +734,6 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                         ) {
                             Icon(Icons.Default.Add, contentDescription = "Dodaj")
                         }
-                    }
-                }
-            }
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showResultsDialog = true }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF334155))
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Datum${sortArrow(SortColumn.DATE)}",
-                        modifier = Modifier.weight(1.2f),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Text(
-                        text = "$p1Name${sortArrow(SortColumn.P1)}",
-                        modifier = Modifier.weight(0.9f),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        color = p1Color,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Text(
-                        text = "$p2Name${sortArrow(SortColumn.P2)}",
-                        modifier = Modifier.weight(0.9f),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        color = p2Color,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Text(
-                        text = "Razlika${sortArrow(SortColumn.DIFF)}",
-                        modifier = Modifier.weight(1.1f),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.End,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                    Box(
-                        modifier = Modifier.width(32.dp),
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Text(
-                            text = "▼",
-                            fontSize = 12.sp,
-                            color = Color(0xFF38BDF8)
-                        )
                     }
                 }
             }
@@ -1257,96 +1231,4 @@ private fun exportAndShareChart(
         val height = 800
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
-        canvas.drawColor(android.graphics.Color.parseColor("#0F172A"))
-
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textSize = 40f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText("Jamb Duel — $rangeLabel ($p1Name vs $p2Name)", 70f, 100f, titlePaint)
-
-        val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
-        val minVal = (((allScores.minOrNull() ?: 0) - 50).coerceAtLeast(0) / 50) * 50
-        val maxVal = ((((allScores.maxOrNull() ?: 1000) + 50) / 50) + 1) * 50
-        val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
-
-        val chartLeft = 140f
-        val chartTop = 180f
-        val chartRight = width - 80f
-        val chartBottom = height - 100f
-        val chartW = chartRight - chartLeft
-        val chartH = chartBottom - chartTop
-        val stepX = chartW / (chartMatches.size - 1).coerceAtLeast(1)
-
-        val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#334155")
-            strokeWidth = 2f
-            style = Paint.Style.STROKE
-            pathEffect = DashPathEffect(floatArrayOf(14f, 14f), 0f)
-        }
-        listOf(0f, 0.5f, 1f).forEach { r ->
-            val y = chartTop + chartH * r
-            canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
-        }
-
-        val p1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
-        val p2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
-        val p1Path = android.graphics.Path()
-        val p2Path = android.graphics.Path()
-        chartMatches.forEachIndexed { idx, m ->
-            val x = chartLeft + idx * stepX
-            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
-            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
-            if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
-        }
-        canvas.drawPath(p1Path, p1Paint)
-        canvas.drawPath(p2Path, p2Paint)
-
-        val dir = File(context.cacheDir, "charts").apply { mkdirs() }
-        val file = File(dir, "jamb_duel_grafikon.png")
-        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, "Izvezi grafikon"))
-    }.onFailure {
-        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun saveMatches(list: List<JambMatch>): String {
-    val arr = JSONArray()
-    list.forEach { m ->
-        val obj = JSONObject()
-        obj.put("id", m.id)
-        obj.put("dateIso", m.dateIso)
-        obj.put("p1Score", m.p1Score)
-        obj.put("p2Score", m.p2Score)
-        arr.put(obj)
-    }
-    return arr.toString()
-}
-
-private fun loadMatches(json: String): List<JambMatch> {
-    val result = mutableListOf<JambMatch>()
-    runCatching {
-        val arr = JSONArray(json)
-        for (i in 0 until arr.length()) {
-            val obj = arr.getJSONObject(i)
-            result.add(
-                JambMatch(
-                    id = obj.optString("id", UUID.randomUUID().toString()),
-                    dateIso = obj.getString("dateIso"),
-                    p1Score = obj.getInt("p1Score"),
-                    p2Score = obj.getInt("p2Score")
-                )
-            )
-        }
-    }
-    return result.sortedByDescending { it.dateIso }
-}
+        canvas.
