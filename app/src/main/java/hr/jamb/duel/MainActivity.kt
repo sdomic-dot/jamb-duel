@@ -1263,4 +1263,63 @@ private fun exportAndShareChart(
             canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
         }
 
-        val p1Paint
+        val p1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
+        val p2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
+        val p1Path = android.graphics.Path()
+        val p2Path = android.graphics.Path()
+        chartMatches.forEachIndexed { idx, m ->
+            val x = chartLeft + idx * stepX
+            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
+            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
+            if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
+        }
+        canvas.drawPath(p1Path, p1Paint)
+        canvas.drawPath(p2Path, p2Paint)
+
+        val dir = File(context.cacheDir, "charts").apply { mkdirs() }
+        val file = File(dir, "jamb_duel_grafikon.png")
+        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Izvezi grafikon"))
+    }.onFailure {
+        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun saveMatches(list: List<JambMatch>): String {
+    val arr = JSONArray()
+    list.forEach { m ->
+        val obj = JSONObject()
+        obj.put("id", m.id)
+        obj.put("dateIso", m.dateIso)
+        obj.put("p1Score", m.p1Score)
+        obj.put("p2Score", m.p2Score)
+        arr.put(obj)
+    }
+    return arr.toString()
+}
+
+private fun loadMatches(json: String): List<JambMatch> {
+    val result = mutableListOf<JambMatch>()
+    runCatching {
+        val arr = JSONArray(json)
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            result.add(
+                JambMatch(
+                    id = obj.optString("id", UUID.randomUUID().toString()),
+                    dateIso = obj.getString("dateIso"),
+                    p1Score = obj.getInt("p1Score"),
+                    p2Score = obj.getInt("p2Score")
+                )
+            )
+        }
+    }
+    return result.sortedByDescending { it.dateIso }
+}
