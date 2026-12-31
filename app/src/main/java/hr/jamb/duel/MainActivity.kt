@@ -406,7 +406,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$maxCombinedScore ($who, ${m.p1Score}:${m.p2Score}, $d)"
+        "$maxCombinedScore · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val lowestCombinedMatch = remember(filteredMatches) {
@@ -426,7 +426,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$minCombinedScore ($who, ${m.p1Score}:${m.p2Score}, $d)"
+        "$minCombinedScore · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val maxDiffMatch = remember(filteredMatches) {
@@ -446,7 +446,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "+$diff ($who, ${m.p1Score}:${m.p2Score}, $d)"
+        "+$diff · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val minDiffMatch = remember(filteredMatches) {
@@ -467,7 +467,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             m.p2Score > m.p1Score -> p2Name
             else -> "Neriješeno"
         }
-        "$diff ($who, ${m.p1Score}:${m.p2Score}, $d)"
+        "$diff · $who (${m.p1Score}:${m.p2Score}) · $d"
     } ?: "-"
 
     val rivalryStats = remember(filteredMatches, p1Name, p2Name) {
@@ -774,7 +774,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             properties = DialogProperties(usePlatformDefaultWidth = false),
             modifier = Modifier
                 .fillMaxWidth(0.95f)
-                .heightIn(max = 660.dp),
+                .heightIn(max = 680.dp),
             containerColor = Color(0xFF1E293B),
             title = {
                 Text(
@@ -798,39 +798,31 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                         colorA = p1Color,
                         colorB = p2Color
                     )
-                    HorizontalDivider(color = Color(0xFF334155))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Ukupno bodova:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Total : $p2Total", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF0F172A), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        StatSummaryRow("Ukupno bodova", "$p1Total : $p2Total")
+                        StatSummaryRow("Prosjek po partiji", "$p1Avg : $p2Avg")
+                        StatSummaryRow("Najveći rezultat", "$p1Max : $p2Max")
+                        StatSummaryRow("Najmanji rezultat", "$p1Min : $p2Min")
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Prosjek po partiji:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Avg : $p2Avg", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najveći rezultat:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Max : $p2Max", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najmanji rezultat:", fontSize = 13.sp, color = Color.LightGray)
-                        Text("$p1Min : $p2Min", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    HorizontalDivider(color = Color(0xFF334155))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najmanji zbroj:", fontSize = 13.sp, color = Color.LightGray)
-                        Text(minCombinedDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = minCombinedColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Najveći zbroj:", fontSize = 13.sp, color = Color.LightGray)
-                        Text(maxCombinedDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = maxCombinedColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Max razlika:", fontSize = 13.sp, color = Color.LightGray)
-                        Text(maxDiffDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = maxDiffColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Min razlika:", fontSize = 13.sp, color = Color.LightGray)
-                        Text(minDiffDetails, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = minDiffColor, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF0F172A), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        StatDetailRow("Najmanji zbroj", minCombinedDetails, minCombinedColor)
+                        StatDetailRow("Najveći zbroj", maxCombinedDetails, maxCombinedColor)
+                        StatDetailRow("Max razlika", maxDiffDetails, maxDiffColor)
+                        StatDetailRow("Min razlika", minDiffDetails, minDiffColor)
                     }
                 }
             },
@@ -1118,6 +1110,44 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 }) { Text("Obriši", color = Color(0xFFEF4444)) }
             },
             dismissButton = { TextButton(onClick = { matchToDelete = null }) { Text("Odustani") } }
+        )
+    }
+}
+
+@Composable
+private fun StatSummaryRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, fontSize = 13.sp, color = Color(0xFFCBD5E1))
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+    }
+}
+
+@Composable
+private fun StatDetailRow(label: String, detail: String, valueColor: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            color = Color(0xFFCBD5E1),
+            modifier = Modifier.padding(end = 10.dp)
+        )
+        Text(
+            text = detail,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
     }
 }
