@@ -172,7 +172,7 @@ fun RivalryCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Tesne pobede (≤30):", fontSize = 11.sp, color = Color.LightGray)
+            Text("Tijesne pobjede (≤30):", fontSize = 11.sp, color = Color.LightGray)
             Text("${stats.closeWinsA} : ${stats.closeWinsB}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
         Row(
@@ -180,7 +180,7 @@ fun RivalryCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Ubedljive (≥100):", fontSize = 11.sp, color = Color.LightGray)
+            Text("Uvjerljive (≥100):", fontSize = 11.sp, color = Color.LightGray)
             Text("${stats.bigWinsA} : ${stats.bigWinsB}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
