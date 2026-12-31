@@ -1273,4 +1273,4 @@ fun TrendChartScreen(
                             listOf(0f, 0.5f, 1f).forEach { r ->
                                 drawLine(Color(0xFF334155), Offset(0f, h * r), Offset(w, h * r), strokeWidth = 1.dp.toPx(), pathEffect = dash)
                             }
-                            val stepX = w / (chartMatches.size - 1).coerceAtLeast(1
+                            val stepX = w / (chartMatches.size - 1).coerceAtLeast(1))
