@@ -161,6 +161,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     var selectedChartRange by remember { mutableStateOf(ChartRange.LAST_10) }
     var showLogsDialog by remember { mutableStateOf(false) }
     var showRivalryCard by remember { mutableStateOf(false) }
+    var showResultsCard by remember { mutableStateOf(true) }
 
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -670,115 +671,136 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(if (showResultsCard) 1f else 0f, fill = false)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Datum${sortArrow(SortColumn.DATE)}",
-                            modifier = Modifier
-                                .weight(1.2f)
-                                .clickable { toggleSort(SortColumn.DATE) },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = if (sortColumn == SortColumn.DATE) Color(0xFF4ADE80) else Color.White,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Text(
-                            text = "$p1Name${sortArrow(SortColumn.P1)}",
-                            modifier = Modifier
-                                .weight(0.9f)
-                                .clickable { toggleSort(SortColumn.P1) },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center,
-                            color = p1Color,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Text(
-                            text = "$p2Name${sortArrow(SortColumn.P2)}",
-                            modifier = Modifier
-                                .weight(0.9f)
-                                .clickable { toggleSort(SortColumn.P2) },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center,
-                            color = p2Color,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Text(
-                            text = "Razlika${sortArrow(SortColumn.DIFF)}",
-                            modifier = Modifier
-                                .weight(1.1f)
-                                .clickable { toggleSort(SortColumn.DIFF) },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.End,
-                            color = if (sortColumn == SortColumn.DIFF) Color(0xFF4ADE80) else Color.White,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Spacer(modifier = Modifier.width(32.dp))
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    items(sortedMatches, key = { it.id }) { match ->
-                        val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
-                        val p1Won = match.p1Score > match.p2Score
-                        val p2Won = match.p2Score > match.p1Score
-                        val diff = kotlin.math.abs(match.p1Score - match.p2Score)
-
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color(0xFF1E293B), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                .background(Color(0xFF334155))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(dateText, modifier = Modifier.weight(1.2f), fontSize = 13.sp, color = Color.LightGray)
                             Text(
-                                text = "${match.p1Score}",
-                                modifier = Modifier.weight(0.9f),
-                                textAlign = TextAlign.Center,
-                                fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
-                                color = if (p1Won) p1Color else Color.White,
-                                fontSize = 15.sp
+                                text = "Datum${sortArrow(SortColumn.DATE)}",
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .clickable { toggleSort(SortColumn.DATE) },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = if (sortColumn == SortColumn.DATE) Color(0xFF4ADE80) else Color.White,
+                                maxLines = 1,
+                                softWrap = false
                             )
                             Text(
-                                text = "${match.p2Score}",
-                                modifier = Modifier.weight(0.9f),
+                                text = "$p1Name${sortArrow(SortColumn.P1)}",
+                                modifier = Modifier
+                                    .weight(0.9f)
+                                    .clickable { toggleSort(SortColumn.P1) },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
                                 textAlign = TextAlign.Center,
-                                fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
-                                color = if (p2Won) p2Color else Color.White,
-                                fontSize = 15.sp
+                                color = p1Color,
+                                maxLines = 1,
+                                softWrap = false
                             )
                             Text(
-                                text = if (diff == 0) "0" else "+$diff",
-                                modifier = Modifier.weight(1.1f),
+                                text = "$p2Name${sortArrow(SortColumn.P2)}",
+                                modifier = Modifier
+                                    .weight(0.9f)
+                                    .clickable { toggleSort(SortColumn.P2) },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center,
+                                color = p2Color,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "Razlika${sortArrow(SortColumn.DIFF)}",
+                                modifier = Modifier
+                                    .weight(1.1f)
+                                    .clickable { toggleSort(SortColumn.DIFF) },
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
                                 textAlign = TextAlign.End,
-                                fontSize = 13.sp,
-                                color = when {
-                                    p1Won -> p1Color
-                                    p2Won -> p2Color
-                                    else -> Color.Gray
-                                }
+                                color = if (sortColumn == SortColumn.DIFF) Color(0xFF4ADE80) else Color.White,
+                                maxLines = 1,
+                                softWrap = false
                             )
-                            IconButton(
-                                onClick = { matchToDelete = match },
-                                modifier = Modifier.size(32.dp)
+                            Box(
+                                modifier = Modifier
+                                    .width(32.dp)
+                                    .clickable { showResultsCard = !showResultsCard },
+                                contentAlignment = Alignment.CenterEnd
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Obriši", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = if (showResultsCard) "▲" else "▼",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF38BDF8)
+                                )
+                            }
+                        }
+
+                        if (showResultsCard) {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                contentPadding = PaddingValues(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                items(sortedMatches, key = { it.id }) { match ->
+                                    val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
+                                    val p1Won = match.p1Score > match.p2Score
+                                    val p2Won = match.p2Score > match.p1Score
+                                    val diff = kotlin.math.abs(match.p1Score - match.p2Score)
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(Color(0xFF0F172A), RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(dateText, modifier = Modifier.weight(1.2f), fontSize = 13.sp, color = Color.LightGray)
+                                        Text(
+                                            text = "${match.p1Score}",
+                                            modifier = Modifier.weight(0.9f),
+                                            textAlign = TextAlign.Center,
+                                            fontWeight = if (p1Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                            color = if (p1Won) p1Color else Color.White,
+                                            fontSize = 15.sp
+                                        )
+                                        Text(
+                                            text = "${match.p2Score}",
+                                            modifier = Modifier.weight(0.9f),
+                                            textAlign = TextAlign.Center,
+                                            fontWeight = if (p2Won) FontWeight.ExtraBold else FontWeight.Normal,
+                                            color = if (p2Won) p2Color else Color.White,
+                                            fontSize = 15.sp
+                                        )
+                                        Text(
+                                            text = if (diff == 0) "0" else "+$diff",
+                                            modifier = Modifier.weight(1.1f),
+                                            textAlign = TextAlign.End,
+                                            fontSize = 13.sp,
+                                            color = when {
+                                                p1Won -> p1Color
+                                                p2Won -> p2Color
+                                                else -> Color.Gray
+                                            }
+                                        )
+                                        IconButton(
+                                            onClick = { matchToDelete = match },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(Icons.Default.Delete, contentDescription = "Obriši", tint = Color(0xFF64748B), modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1251,133 +1273,4 @@ fun TrendChartScreen(
                             listOf(0f, 0.5f, 1f).forEach { r ->
                                 drawLine(Color(0xFF334155), Offset(0f, h * r), Offset(w, h * r), strokeWidth = 1.dp.toPx(), pathEffect = dash)
                             }
-                            val stepX = w / (chartMatches.size - 1).coerceAtLeast(1)
-                            val p1Path = Path()
-                            val p2Path = Path()
-                            chartMatches.forEachIndexed { idx, m ->
-                                val x = idx * stepX
-                                val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
-                                val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
-                                if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
-                            }
-                            drawPath(p1Path, p1Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                            drawPath(p2Path, p2Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                        }
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(firstDate, fontSize = 11.sp, color = Color.Gray)
-                            Text(lastDate, fontSize = 11.sp, color = Color.Gray)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun exportAndShareChart(
-    context: Context,
-    chartMatches: List<JambMatch>,
-    p1Name: String,
-    p2Name: String,
-    p1Color: Color,
-    p2Color: Color,
-    rangeLabel: String
-) {
-    runCatching {
-        val width = 1200
-        val height = 800
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bitmap)
-        canvas.drawColor(android.graphics.Color.parseColor("#0F172A"))
-
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textSize = 40f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText("Jamb Duel — $rangeLabel ($p1Name vs $p2Name)", 70f, 100f, titlePaint)
-
-        val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
-        val minVal = (((allScores.minOrNull() ?: 0) - 50).coerceAtLeast(0) / 50) * 50
-        val maxVal = ((((allScores.maxOrNull() ?: 1000) + 50) / 50) + 1) * 50
-        val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
-
-        val chartLeft = 140f
-        val chartTop = 180f
-        val chartRight = width - 80f
-        val chartBottom = height - 100f
-        val chartW = chartRight - chartLeft
-        val chartH = chartBottom - chartTop
-        val stepX = chartW / (chartMatches.size - 1).coerceAtLeast(1)
-
-        val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor("#334155")
-            strokeWidth = 2f
-            style = Paint.Style.STROKE
-            pathEffect = DashPathEffect(floatArrayOf(14f, 14f), 0f)
-        }
-        listOf(0f, 0.5f, 1f).forEach { r ->
-            val y = chartTop + chartH * r
-            canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
-        }
-
-        val p1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
-        val p2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
-        val p1Path = android.graphics.Path()
-        val p2Path = android.graphics.Path()
-        chartMatches.forEachIndexed { idx, m ->
-            val x = chartLeft + idx * stepX
-            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
-            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
-            if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
-        }
-        canvas.drawPath(p1Path, p1Paint)
-        canvas.drawPath(p2Path, p2Paint)
-
-        val dir = File(context.cacheDir, "charts").apply { mkdirs() }
-        val file = File(dir, "jamb_duel_grafikon.png")
-        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, "Izvezi grafikon"))
-    }.onFailure {
-        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun saveMatches(list: List<JambMatch>): String {
-    val arr = JSONArray()
-    list.forEach { m ->
-        val obj = JSONObject()
-        obj.put("id", m.id)
-        obj.put("dateIso", m.dateIso)
-        obj.put("p1Score", m.p1Score)
-        obj.put("p2Score", m.p2Score)
-        arr.put(obj)
-    }
-    return arr.toString()
-}
-
-private fun loadMatches(json: String): List<JambMatch> {
-    val result = mutableListOf<JambMatch>()
-    runCatching {
-        val arr = JSONArray(json)
-        for (i in 0 until arr.length()) {
-            val obj = arr.getJSONObject(i)
-            result.add(
-                JambMatch(
-                    id = obj.optString("id", UUID.randomUUID().toString()),
-                    dateIso = obj.getString("dateIso"),
-                    p1Score = obj.getInt("p1Score"),
-                    p2Score = obj.getInt("p2Score")
-                )
-            )
-        }
-    }
-    return result.sortedByDescending { it.dateIso }
-}
+                            val stepX = w / (chartMatches.size - 1).coerceAtLeast(1
