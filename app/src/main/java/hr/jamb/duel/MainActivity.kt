@@ -69,6 +69,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
+import kotlin.math.abs
 
 data class JambMatch(
     val id: String = UUID.randomUUID().toString(),
@@ -87,6 +88,14 @@ data class DeletionLogEntry(
     val p2Name: String,
     val p1Score: Int,
     val p2Score: Int
+)
+
+data class RivalryStats(
+    val currentStreakLabel: String,
+    val p1Streak: Int,
+    val p2Streak: Int,
+    val last5Form: List<String>,
+    val avgDiff: Int
 )
 
 enum class StatsPeriod(val label: String) {
@@ -133,6 +142,131 @@ class MainActivity : ComponentActivity() {
                     JambDuelScreen(db = db)
                 }
             }
+        }
+    }
+}
+
+private fun calculateRivalryStats(
+    matches: List<JambMatch>,
+    nameA: String,
+    nameB: String
+): RivalryStats? {
+    if (matches.isEmpty()) return null
+
+    val ordered = matches.sortedByDescending { it.dateIso }
+
+    var p1Streak = 0
+    var p2Streak = 0
+    var streakOwner: Int? = null
+
+    for (m in ordered) {
+        val winner = when {
+            m.p1Score > m.p2Score -> 1
+            m.p2Score > m.p1Score -> 2
+            else -> 0
+        }
+        if (winner == 0) break
+        if (streakOwner == null) streakOwner = winner
+        if (winner == streakOwner) {
+            if (winner == 1) p1Streak++ else p2Streak++
+        } else {
+            break
+        }
+    }
+
+    val currentStreakLabel = when {
+        p1Streak >= 2 -> "$nameA niz $p1Streak"
+        p2Streak >= 2 -> "$nameB niz $p2Streak"
+        p1Streak == 1 -> "Zadnja: $nameA"
+        p2Streak == 1 -> "Zadnja: $nameB"
+        else -> "Izjednačeno"
+    }
+
+    val last5Form = ordered.take(5).map { m ->
+        when {
+            m.p1Score > m.p2Score -> "1"
+            m.p2Score > m.p1Score -> "2"
+            else -> "N"
+        }
+    }
+
+    val avgDiff = ordered.map { abs(it.p1Score - it.p2Score) }.average().toInt()
+
+    return RivalryStats(
+        currentStreakLabel = currentStreakLabel,
+        p1Streak = p1Streak,
+        p2Streak = p2Streak,
+        last5Form = last5Form,
+        avgDiff = avgDiff
+    )
+}
+
+@Composable
+private fun RivalryCard(
+    stats: RivalryStats,
+    nameA: String,
+    nameB: String,
+    colorA: Color,
+    colorB: Color
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "Rivalstvo i forma",
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            color = Color(0xFF4ADE80)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Trenutni niz:", fontSize = 11.sp, color = Color.LightGray)
+            Text(
+                text = stats.currentStreakLabel,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = when {
+                    stats.p1Streak > 0 -> colorA
+                    stats.p2Streak > 0 -> colorB
+                    else -> Color.LightGray
+                }
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Zadnjih 5 ($nameA=1, $nameB=2):", fontSize = 11.sp, color = Color.LightGray)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                stats.last5Form.forEach { code ->
+                    val col = when (code) {
+                        "1" -> colorA
+                        "2" -> colorB
+                        else -> Color.Gray
+                    }
+                    Text(
+                        text = code,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = col
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Prosječna razlika:", fontSize = 11.sp, color = Color.LightGray)
+            Text("${stats.avgDiff}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
 }
@@ -370,7 +504,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
             SortColumn.DATE -> compareBy<JambMatch> { it.dateIso }.thenBy { it.id }
             SortColumn.P1 -> compareBy<JambMatch> { it.p1Score }.thenByDescending { it.dateIso }
             SortColumn.P2 -> compareBy<JambMatch> { it.p2Score }.thenByDescending { it.dateIso }
-            SortColumn.DIFF -> compareBy<JambMatch> { kotlin.math.abs(it.p1Score - it.p2Score) }.thenByDescending { it.dateIso }
+            SortColumn.DIFF -> compareBy<JambMatch> { abs(it.p1Score - it.p2Score) }.thenByDescending { it.dateIso }
         }
         if (sortAscending) filteredMatches.sortedWith(comparator) else filteredMatches.sortedWith(comparator.reversed())
     }
@@ -428,7 +562,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     } ?: "-"
 
     val maxDiffMatch = remember(filteredMatches) {
-        filteredMatches.maxByOrNull { kotlin.math.abs(it.p1Score - it.p2Score) }
+        filteredMatches.maxByOrNull { abs(it.p1Score - it.p2Score) }
     }
     val maxDiffColor = when {
         maxDiffMatch == null -> Color.LightGray
@@ -438,7 +572,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     }
     val maxDiffDetails = maxDiffMatch?.let { m ->
         val d = runCatching { LocalDate.parse(m.dateIso).format(shortFormatter) }.getOrDefault(m.dateIso)
-        val diff = kotlin.math.abs(m.p1Score - m.p2Score)
+        val diff = abs(m.p1Score - m.p2Score)
         val who = when {
             m.p1Score > m.p2Score -> p1Name
             m.p2Score > m.p1Score -> p2Name
@@ -448,7 +582,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
     } ?: "-"
 
     val minDiffMatch = remember(filteredMatches) {
-        filteredMatches.minByOrNull { kotlin.math.abs(it.p1Score - it.p2Score) }
+        filteredMatches.minByOrNull { abs(it.p1Score - it.p2Score) }
     }
     val minDiffColor = when {
         minDiffMatch == null -> Color.LightGray
@@ -456,10 +590,10 @@ fun JambDuelScreen(db: FirebaseFirestore) {
         minDiffMatch.p2Score > minDiffMatch.p1Score -> p2Color
         else -> Color.LightGray
     }
-    val minDiffValue = minDiffMatch?.let { kotlin.math.abs(it.p1Score - it.p2Score) } ?: 0
+    val minDiffValue = minDiffMatch?.let { abs(it.p1Score - it.p2Score) } ?: 0
     val minDiffDetails = minDiffMatch?.let { m ->
         val d = runCatching { LocalDate.parse(m.dateIso).format(shortFormatter) }.getOrDefault(m.dateIso)
-        val diff = kotlin.math.abs(m.p1Score - m.p2Score)
+        val diff = abs(m.p1Score - m.p2Score)
         val who = when {
             m.p1Score > m.p2Score -> p1Name
             m.p2Score > m.p1Score -> p2Name
@@ -756,7 +890,7 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     val dateText = runCatching { LocalDate.parse(match.dateIso).format(shortFormatter) }.getOrDefault(match.dateIso)
                                     val p1Won = match.p1Score > match.p2Score
                                     val p2Won = match.p2Score > match.p1Score
-                                    val diff = kotlin.math.abs(match.p1Score - match.p2Score)
+                                    val diff = abs(match.p1Score - match.p2Score)
 
                                     Row(
                                         modifier = Modifier
@@ -1274,3 +1408,132 @@ fun TrendChartScreen(
                                 drawLine(Color(0xFF334155), Offset(0f, h * r), Offset(w, h * r), strokeWidth = 1.dp.toPx(), pathEffect = dash)
                             }
                             val stepX = w / (chartMatches.size - 1).coerceAtLeast(1)
+                            val p1Path = Path()
+                            val p2Path = Path()
+                            chartMatches.forEachIndexed { idx, m ->
+                                val x = idx * stepX
+                                val y1 = h - ((m.p1Score - minVal).toFloat() / rangeSpan) * h
+                                val y2 = h - ((m.p2Score - minVal).toFloat() / rangeSpan) * h
+                                if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
+                            }
+                            drawPath(p1Path, p1Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(p2Path, p2Color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(firstDate, fontSize = 11.sp, color = Color.Gray)
+                            Text(lastDate, fontSize = 11.sp, color = Color.Gray)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun exportAndShareChart(
+    context: Context,
+    chartMatches: List<JambMatch>,
+    p1Name: String,
+    p2Name: String,
+    p1Color: Color,
+    p2Color: Color,
+    rangeLabel: String
+) {
+    runCatching {
+        val width = 1200
+        val height = 800
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.parseColor("#0F172A"))
+
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 40f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        canvas.drawText("Jamb Duel — $rangeLabel ($p1Name vs $p2Name)", 70f, 100f, titlePaint)
+
+        val allScores = chartMatches.flatMap { listOf(it.p1Score, it.p2Score) }
+        val minVal = (((allScores.minOrNull() ?: 0) - 50).coerceAtLeast(0) / 50) * 50
+        val maxVal = ((((allScores.maxOrNull() ?: 1000) + 50) / 50) + 1) * 50
+        val rangeSpan = (maxVal - minVal).coerceAtLeast(100)
+
+        val chartLeft = 140f
+        val chartTop = 180f
+        val chartRight = width - 80f
+        val chartBottom = height - 100f
+        val chartW = chartRight - chartLeft
+        val chartH = chartBottom - chartTop
+        val stepX = chartW / (chartMatches.size - 1).coerceAtLeast(1)
+
+        val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#334155")
+            strokeWidth = 2f
+            style = Paint.Style.STROKE
+            pathEffect = DashPathEffect(floatArrayOf(14f, 14f), 0f)
+        }
+        listOf(0f, 0.5f, 1f).forEach { r ->
+            val y = chartTop + chartH * r
+            canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
+        }
+
+        val p1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
+        val p2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
+        val p1Path = android.graphics.Path()
+        val p2Path = android.graphics.Path()
+        chartMatches.forEachIndexed { idx, m ->
+            val x = chartLeft + idx * stepX
+            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
+            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
+            if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
+        }
+        canvas.drawPath(p1Path, p1Paint)
+        canvas.drawPath(p2Path, p2Paint)
+
+        val dir = File(context.cacheDir, "charts").apply { mkdirs() }
+        val file = File(dir, "jamb_duel_grafikon.png")
+        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, "Izvezi grafikon"))
+    }.onFailure {
+        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun saveMatches(list: List<JambMatch>): String {
+    val arr = JSONArray()
+    list.forEach { m ->
+        val obj = JSONObject()
+        obj.put("id", m.id)
+        obj.put("dateIso", m.dateIso)
+        obj.put("p1Score", m.p1Score)
+        obj.put("p2Score", m.p2Score)
+        arr.put(obj)
+    }
+    return arr.toString()
+}
+
+private fun loadMatches(json: String): List<JambMatch> {
+    val result = mutableListOf<JambMatch>()
+    runCatching {
+        val arr = JSONArray(json)
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            result.add(
+                JambMatch(
+                    id = obj.optString("id", UUID.randomUUID().toString()),
+                    dateIso = obj.getString("dateIso"),
+                    p1Score = obj.getInt("p1Score"),
+                    p2Score = obj.getInt("p2Score")
+                )
+            )
+        }
+    }
+    return result.sortedByDescending { it.dateIso }
+}
