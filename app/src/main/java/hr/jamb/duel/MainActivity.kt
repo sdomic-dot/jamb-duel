@@ -816,10 +816,9 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Surface(
-                        color = Color(0xFF1E293B),
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                         shape = RoundedCornerShape(10.dp),
-                        shadowElevation = 6.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { showRivalryCard = !showRivalryCard }
@@ -851,13 +850,12 @@ fun JambDuelScreen(db: FirebaseFirestore) {
 
                     if (showRivalryCard) {
                         val rivalryScrollState = rememberScrollState()
-                        Surface(
-                            color = Color(0xFF1E293B),
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                             shape = RoundedCornerShape(12.dp),
-                            shadowElevation = 12.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 600.dp)
+                                .heightIn(max = 520.dp)
                         ) {
                             Column(
                                 modifier = Modifier
@@ -943,25 +941,8 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "Najmanji zbroj:",
-                                        fontSize = 11.sp,
-                                        color = Color.LightGray,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(end = 8.dp)
-                                    )
-                                    Text(
-                                        text = minCombinedDetails,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = minCombinedColor,
-                                        textAlign = TextAlign.End,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Text("Najmanji zbroj:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 8.dp))
+                                    Text(minCombinedDetails, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = minCombinedColor, textAlign = TextAlign.End, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 }
                                 Row(
                                     modifier = Modifier
@@ -970,25 +951,8 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "Najveći zbroj:",
-                                        fontSize = 11.sp,
-                                        color = Color.LightGray,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(end = 8.dp)
-                                    )
-                                    Text(
-                                        text = maxCombinedDetails,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = maxCombinedColor,
-                                        textAlign = TextAlign.End,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Text("Najveći zbroj:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 8.dp))
+                                    Text(maxCombinedDetails, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = maxCombinedColor, textAlign = TextAlign.End, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 }
                                 Row(
                                     modifier = Modifier
@@ -997,25 +961,8 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "Max razlika:",
-                                        fontSize = 11.sp,
-                                        color = Color.LightGray,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(end = 6.dp)
-                                    )
-                                    Text(
-                                        text = maxDiffDetails,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = maxDiffColor,
-                                        textAlign = TextAlign.End,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Text("Max razlika:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 6.dp))
+                                    Text(maxDiffDetails, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = maxDiffColor, textAlign = TextAlign.End, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 }
                                 Row(
                                     modifier = Modifier
@@ -1024,25 +971,8 @@ fun JambDuelScreen(db: FirebaseFirestore) {
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "Min razlika:",
-                                        fontSize = 11.sp,
-                                        color = Color.LightGray,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        modifier = Modifier.padding(end = 6.dp)
-                                    )
-                                    Text(
-                                        text = minDiffDetails,
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = minDiffColor,
-                                        textAlign = TextAlign.End,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                    Text("Min razlika:", fontSize = 11.sp, color = Color.LightGray, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 6.dp))
+                                    Text(minDiffDetails, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = minDiffColor, textAlign = TextAlign.End, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 }
                             }
                         }
@@ -1333,63 +1263,4 @@ private fun exportAndShareChart(
             canvas.drawLine(chartLeft, y, chartRight, y, gridPaint)
         }
 
-        val p1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p1Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
-        val p2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = p2Color.toArgb(); strokeWidth = 6f; style = Paint.Style.STROKE }
-        val p1Path = android.graphics.Path()
-        val p2Path = android.graphics.Path()
-        chartMatches.forEachIndexed { idx, m ->
-            val x = chartLeft + idx * stepX
-            val y1 = chartBottom - ((m.p1Score - minVal).toFloat() / rangeSpan) * chartH
-            val y2 = chartBottom - ((m.p2Score - minVal).toFloat() / rangeSpan) * chartH
-            if (idx == 0) { p1Path.moveTo(x, y1); p2Path.moveTo(x, y2) } else { p1Path.lineTo(x, y1); p2Path.lineTo(x, y2) }
-        }
-        canvas.drawPath(p1Path, p1Paint)
-        canvas.drawPath(p2Path, p2Paint)
-
-        val dir = File(context.cacheDir, "charts").apply { mkdirs() }
-        val file = File(dir, "jamb_duel_grafikon.png")
-        FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, "Izvezi grafikon"))
-    }.onFailure {
-        Toast.makeText(context, "Greška pri izvozu slike grafikona", Toast.LENGTH_SHORT).show()
-    }
-}
-
-private fun saveMatches(list: List<JambMatch>): String {
-    val arr = JSONArray()
-    list.forEach { m ->
-        val obj = JSONObject()
-        obj.put("id", m.id)
-        obj.put("dateIso", m.dateIso)
-        obj.put("p1Score", m.p1Score)
-        obj.put("p2Score", m.p2Score)
-        arr.put(obj)
-    }
-    return arr.toString()
-}
-
-private fun loadMatches(json: String): List<JambMatch> {
-    val result = mutableListOf<JambMatch>()
-    runCatching {
-        val arr = JSONArray(json)
-        for (i in 0 until arr.length()) {
-            val obj = arr.getJSONObject(i)
-            result.add(
-                JambMatch(
-                    id = obj.optString("id", UUID.randomUUID().toString()),
-                    dateIso = obj.getString("dateIso"),
-                    p1Score = obj.getInt("p1Score"),
-                    p2Score = obj.getInt("p2Score")
-                )
-            )
-        }
-    }
-    return result.sortedByDescending { it.dateIso }
-}
+        val p1Paint
